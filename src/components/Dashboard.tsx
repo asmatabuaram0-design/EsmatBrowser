@@ -35,25 +35,51 @@ export default function Dashboard(props: Props) {
   const [editing, setEditing] = useState<Profile | null>(null);
   const [cloudProfile, setCloudProfile] = useState<Profile | null>(null);
   const [cloudUrl, setCloudUrl] = useState("https://ipify.org");
-  const [cloudHtml, setCloudHtml] = useState("");
+  const [cloudImg, setCloudImg] = useState("");
+  const [cloudError, setCloudError] = useState("");
   const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudTypeText, setCloudTypeText] = useState("");
+  const [cloudViewport, setCloudViewport] = useState({ w: 1280, h: 800 });
 
-  const navigateCloud = async (p: Profile, targetUrl: string) => {
+  const navigateCloud = async (p: Profile, targetUrl: string, action?: any) => {
     setCloudLoading(true);
-    setCloudUrl(targetUrl);
+    setCloudError("");
+    if (!action) setCloudUrl(targetUrl);
+    const proxy = p.proxyId ? proxies.find(x => x.id === p.proxyId) : null;
     try {
       const res = await fetch("/api/cloud-browse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: targetUrl, userAgent: p.userAgent, language: p.fingerprint?.language }),
+        body: JSON.stringify({
+          url: targetUrl,
+          userAgent: p.userAgent,
+          language: p.fingerprint?.language,
+          resolution: p.resolution || "1280x800",
+          proxy: proxy ? { host: proxy.host, port: proxy.port, type: proxy.type } : null,
+          action,
+        }),
       });
       const data = await res.json();
-      setCloudHtml(data.ok ? data.html : `<div style="color:#f87171;padding:24px;font-family:sans-serif">${data.error}</div>`);
+      if (data.ok && data.screenshot) {
+        setCloudImg("data:image/jpeg;base64," + data.screenshot);
+        if (data.finalUrl) setCloudUrl(data.finalUrl);
+        if (data.width && data.height) setCloudViewport({ w: data.width, h: data.height });
+      } else {
+        setCloudError(data.error || "Error loading page");
+      }
     } catch {
-      setCloudHtml('<div style="color:#f87171;padding:24px;font-family:sans-serif">Error loading page</div>');
+      setCloudError("Error connecting to cloud browser");
     } finally {
       setCloudLoading(false);
     }
+  };
+
+  const handleCloudClick = (e: React.MouseEvent<HTMLImageElement>) => {
+    if (!cloudProfile || cloudLoading) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * cloudViewport.w);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * cloudViewport.h);
+    navigateCloud(cloudProfile, cloudUrl, { type: "click", x, y });
   };
   const [busyProfileIds, setBusyProfileIds] = useState<Set<string>>(new Set());
 
@@ -210,7 +236,24 @@ export default function Dashboard(props: Props) {
               <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} className="grad-blue px-4 py-2 rounded-xl text-xs font-black text-white">{cloudLoading ? "..." : "Go"}</button>
               <button onClick={() => setCloudProfile(null)} className="p-2 rounded-xl border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
             </div>
-            <iframe srcDoc={cloudHtml} className="w-full flex-1 bg-[#0B0F19]" sandbox="allow-scripts allow-forms" />
+            <div className="p-2 bg-[#111827] border-b border-[#1F2937] flex items-center gap-2 text-xs">
+              <input value={cloudTypeText} onChange={e => setCloudTypeText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && cloudTypeText) { navigateCloud(cloudProfile, cloudUrl, { type: "type", text: cloudTypeText, enter: true }); setCloudTypeText(""); } }} placeholder="???? ???? ??????? ?????? ????? Enter..." className="flex-1 bg-[#0B0F19] border border-[#1F2937] rounded-lg px-3 py-1.5 text-white" />
+              <button onClick={() => { if (cloudTypeText) { navigateCloud(cloudProfile, cloudUrl, { type: "type", text: cloudTypeText, enter: true }); setCloudTypeText(""); } }} className="px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 font-bold">????? ??</button>
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl, { type: "scroll", deltaY: -450 })} className="px-2.5 py-1.5 rounded-lg bg-[#0B0F19] border border-[#1F2937] text-gray-300 hover:text-white">? ????</button>
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl, { type: "scroll", deltaY: 450 })} className="px-2.5 py-1.5 rounded-lg bg-[#0B0F19] border border-[#1F2937] text-gray-300 hover:text-white">? ????</button>
+            </div>
+            <div className="flex-1 bg-[#0B0F19] overflow-auto flex items-center justify-center relative">
+              {cloudLoading && (
+                <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-10 text-emerald-400 font-bold text-sm">
+                  ???? ??????? ???????? ???????...
+                </div>
+              )}
+              {cloudError ? (
+                <div className="text-red-400 p-6 text-sm text-center">{cloudError}</div>
+              ) : cloudImg ? (
+                <img src={cloudImg} onClick={handleCloudClick} alt="Cloud Browser" className="max-w-full max-h-full object-contain cursor-pointer select-none shadow-2xl" />
+              ) : null}
+            </div>
           </div>
         </div>
       )}

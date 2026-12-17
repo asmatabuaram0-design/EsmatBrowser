@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
@@ -36,7 +36,8 @@ export async function POST(req: Request) {
         if (language) {
           await page.setExtraHTTPHeaders({ "Accept-Language": language });
         }
-        await page.goto(target, { waitUntil: "networkidle2", timeout: 25000 }).catch(() => {});
+        await page.goto(target, { waitUntil: "domcontentloaded", timeout: 20000 }).catch(() => {});
+        await new Promise(r => setTimeout(r, 1500));
         
         if (action) {
           if (action.type === "click") {
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
           }
         }
 
-        const screenshot = await page.screenshot({ encoding: "base64", type: "jpeg", quality: 82 });
+        const screenshot = await page.screenshot({ encoding: "base64", type: "jpeg", quality: 80 });
         const finalUrl = page.url();
         return {
           data: { screenshot, finalUrl, width, height },
@@ -77,7 +78,12 @@ export async function POST(req: Request) {
       throw new Error(`Browserless Error (${res.status}): ${errText}`);
     }
 
-    const result = await res.json();
+    const raw = await res.json();
+    const result = raw.data || raw;
+    if (!result.screenshot) {
+      throw new Error("No screenshot returned from Browserless");
+    }
+
     return NextResponse.json({
       ok: true,
       screenshot: result.screenshot,
