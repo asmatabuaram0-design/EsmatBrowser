@@ -28,7 +28,9 @@ export async function POST(req: Request) {
       },
       body: JSON.stringify({
         url: target,
-        userAgent: userAgent || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        userAgent: {
+          userAgent: userAgent || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        },
         setExtraHTTPHeaders: {
           "Accept-Language": language || "en-US,en;q=0.9",
         },
