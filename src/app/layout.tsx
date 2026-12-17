@@ -3,19 +3,19 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "عصمت أبو عرام | متصفح مكافحة التتبع المجاني",
-  description: "متصفح عصمت أبو عرام - إدارة مئات الحسابات ببصمات حقيقية دون حظر. مجاني بالكامل 100%",
+  title: "عصمت أبو عرام | إدارة ملفات المتصفح",
+  description: "إدارة ملفات متصفح محلية مستقلة مع حفظ الجلسات والكوكيز وفحص اتصال البروكسي.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased" suppressHydrationWarning>{children}</body>
     </html>
   );
 }

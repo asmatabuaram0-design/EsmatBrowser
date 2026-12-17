@@ -96,14 +96,44 @@ export default function Home() {
     setProxies(prev => prev.filter(p => p.id !== id));
     setProfiles(prev => prev.map(p => p.proxyId === id ? { ...p, proxyId: null } : p));
   };
-  const checkProxy = (id: string) => {
+  const checkProxy = async (id: string) => {
+    const proxy = proxies.find(p => p.id === id);
+    if (!proxy) {
+      toast("تعذر العثور على البروكسي المطلوب", "error");
+      return;
+    }
+
     setProxies(prev => prev.map(p => p.id === id ? { ...p, status: "checking" } : p));
-    setTimeout(() => {
-      const ping = 18 + Math.floor(Math.random() * 280);
-      const online = Math.random() > 0.15;
-      setProxies(prev => prev.map(p => p.id === id ? { ...p, status: online ? "online" : "offline", ping: online ? ping : null, lastChecked: new Date().toISOString() } : p));
-      toast(online ? `البروكسي متصل — زمن الاستجابة ${ping}ms` : "فشل الاتصال بالبروكسي — تحقق من البيانات", online ? "success" : "error");
-    }, 1200 + Math.random() * 1200);
+    try {
+      const response = await fetch("/api/proxy-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ host: proxy.host, port: proxy.port }),
+      });
+      const result: { online: boolean; ping: number | null; error?: string } = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر فحص البروكسي");
+
+      setProxies(prev => prev.map(p => p.id === id ? {
+        ...p,
+        status: result.online ? "online" : "offline",
+        ping: result.online ? result.ping : null,
+        lastChecked: new Date().toISOString(),
+      } : p));
+      toast(
+        result.online
+          ? `البروكسي متصل — زمن استجابة TCP ${result.ping}ms`
+          : "فشل اتصال TCP بالبروكسي — تحقق من العنوان والمنفذ",
+        result.online ? "success" : "error",
+      );
+    } catch (error) {
+      setProxies(prev => prev.map(p => p.id === id ? {
+        ...p,
+        status: "offline",
+        ping: null,
+        lastChecked: new Date().toISOString(),
+      } : p));
+      toast(error instanceof Error ? error.message : "تعذر فحص البروكسي", "error");
+    }
   };
 
   const changePassword = (oldPw: string, newPw: string): string | null => {

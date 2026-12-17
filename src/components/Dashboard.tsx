@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
-import { LayoutDashboard, Globe, Bot, Download, LogOut, Plus, Play, Square, Pencil, Trash2, Search, X, RefreshCw, Shield, Zap, Fingerprint, Monitor, Clock, Cookie, Settings, User as UserIcon, Database, CheckCircle2, AlertCircle, Home, Wifi, Server, KeyRound, Save, Cpu, Activity } from "lucide-react";
+import { LayoutDashboard, Globe, Bot, Download, LogOut, Plus, Play, Square, Pencil, Trash2, Search, X, RefreshCw, Shield, Zap, Fingerprint, Monitor, Clock, Cookie, Settings, User as UserIcon, Database, CheckCircle2, AlertCircle, Home, Wifi, Server, KeyRound, Save, Cpu, Activity, Gift } from "lucide-react";
 import OctopusLogo from "./OctopusLogo";
 import { PLANS, TIMEZONES, RESOLUTIONS, type User, type Profile, type ProxyItem, type OSId, type PlanId, generateFingerprint, generateUA, formatTime, timeAgo, DOWNLOAD_FILES, SINGLE_FILES, SOURCE_DOWNLOAD, type Fingerprint as FP } from "@/lib/store";
 
@@ -32,9 +32,7 @@ export default function Dashboard(props: Props) {
   const [search, setSearch] = useState("");
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => { const t = setInterval(() => setTick(v => v + 1), 1000); return () => clearInterval(t); }, []);
+  const [busyProfileIds, setBusyProfileIds] = useState<Set<string>>(new Set());
 
   const filtered = useMemo(() => profiles.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.os.includes(search.toLowerCase())), [profiles, search]);
   const activeCount = profiles.filter(p => p.status === "running").length;
@@ -45,6 +43,55 @@ export default function Dashboard(props: Props) {
   const openCreate = () => {
     if (profiles.length >= limit) { props.onToast(`وصلت للحد الأقصى لباقتك (${limit} ملف). كل الباقات مجانية — يمكنك الترقية لباقة أكبر من الإعدادات.`, "error"); return; }
     setEditing(null); setShowProfileModal(true);
+  };
+
+  const toggleProfile = async (profile: Profile) => {
+    if (busyProfileIds.has(profile.id)) return;
+    setBusyProfileIds(previous => new Set(previous).add(profile.id));
+
+    try {
+      const action = profile.status === "running" ? "stop" : "start";
+      const proxy = profile.proxyId ? proxies.find(item => item.id === profile.proxyId) : undefined;
+      const response = await fetch("/api/browser", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          profile: {
+            id: profile.id,
+            resolution: profile.resolution,
+            webRTC: profile.webRTC,
+          },
+          proxy: proxy ? { host: proxy.host, port: proxy.port, type: proxy.type } : null,
+        }),
+      });
+      const result: { ok: boolean; error?: string; browser?: string } = await response.json();
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || "تعذر تنفيذ إجراء المتصفح");
+      }
+
+      props.onUpdateProfile(profile.id, {
+        status: action === "start" ? "running" : "stopped",
+        lastActive: new Date().toISOString(),
+      });
+      props.onToast(
+        action === "start"
+          ? `تم تشغيل ${result.browser || "المتصفح"} للملف "${profile.name}" مع بيانات مستقلة`
+          : `تم إغلاق المتصفح للملف "${profile.name}"`,
+        "success",
+      );
+    } catch (error) {
+      props.onToast(
+        error instanceof Error ? error.message : "تعذر تشغيل أو إيقاف المتصفح",
+        "error",
+      );
+    } finally {
+      setBusyProfileIds(previous => {
+        const next = new Set(previous);
+        next.delete(profile.id);
+        return next;
+      });
+    }
   };
 
   const nav = [
@@ -61,6 +108,12 @@ export default function Dashboard(props: Props) {
         <div className="p-5 flex items-center justify-between lg:justify-start gap-3 border-b border-[#1F2937]">
           <div className="flex items-center gap-3"><OctopusLogo size={40} /><div><div className="font-black text-white leading-tight">عصمت أبو عرام</div><div className="text-[10px] text-[#1890FF] font-bold tracking-widest" dir="ltr">ESMAT ABU ARAM</div></div></div>
           <button onClick={props.onBackHome} className="lg:hidden p-2 border border-[#1F2937] rounded-lg"><Home size={18} /></button>
+        </div>
+        <div className="px-4 pt-3">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-gradient-to-r from-amber-400/15 via-fuchsia-500/10 to-violet-500/15 px-3 py-1.5 text-[10px] font-black leading-4 text-amber-100">
+            <Gift size={14} className="shrink-0 text-amber-300" />
+            <span>هدية من الشبح إلى شات أنغام فلسطين</span>
+          </div>
         </div>
         <div className="p-4 hidden lg:block">
           <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937]">
@@ -93,6 +146,10 @@ export default function Dashboard(props: Props) {
           <div>
             <h1 className="font-black text-xl text-white">لوحة تحكم عصمت أبو عرام</h1>
             <p className="text-xs text-gray-500">{nav.find(n => n.id === tab)?.label} • مرحباً {user.name}</p>
+            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-gradient-to-r from-amber-400/15 via-fuchsia-500/10 to-violet-500/15 px-3 py-1 text-[10px] font-black text-amber-100">
+              <Gift size={13} className="text-amber-300" />
+              <span>هدية من الشبح إلى شات أنغام فلسطين</span>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-emerald-400 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30"><span className="w-2 h-2 rounded-full bg-emerald-400 pulse-dot" /> متصل</span>
@@ -105,10 +162,10 @@ export default function Dashboard(props: Props) {
             <ProfilesTab
               profiles={filtered} allCount={profiles.length} activeCount={activeCount} totalCookies={totalCookies} proxies={proxies}
               search={search} setSearch={setSearch} onCreate={openCreate}
-              onToggle={(p: Profile) => { props.onUpdateProfile(p.id, { status: p.status === "running" ? "stopped" : "running", lastActive: new Date().toISOString() }); props.onToast(p.status === "running" ? `تم إيقاف الملف "${p.name}"` : `تم تشغيل الملف "${p.name}" — الجلسة تعمل الآن`, "success"); }}
+              onToggle={toggleProfile} busyProfileIds={busyProfileIds}
               onEdit={(p: Profile) => { setEditing(p); setShowProfileModal(true); }}
               onDelete={(p: Profile) => { if (confirm(`حذف الملف "${p.name}" نهائياً؟`)) { props.onDeleteProfile(p.id); props.onToast("تم حذف الملف بنجاح", "success"); } }}
-              proxyFor={proxyFor} tick={tick}
+              proxyFor={proxyFor}
             />
           )}
           {tab === "proxies" && <ProxiesTab proxies={proxies} profiles={profiles} onAdd={props.onAddProxy} onDelete={(id: string) => { props.onDeleteProxy(id); props.onToast("تم حذف البروكسي", "success"); }} onCheck={props.onCheckProxy} onToast={props.onToast} />}
@@ -133,7 +190,7 @@ export default function Dashboard(props: Props) {
 }
 
 /* ---------- PROFILES ---------- */
-function ProfilesTab({ profiles, allCount, activeCount, totalCookies, proxies, search, setSearch, onCreate, onToggle, onEdit, onDelete, proxyFor, tick }: any) {
+function ProfilesTab({ profiles, allCount, activeCount, totalCookies, proxies, search, setSearch, onCreate, onToggle, busyProfileIds, onEdit, onDelete, proxyFor }: any) {
   return (
     <div className="animate-slideUp">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -159,7 +216,7 @@ function ProfilesTab({ profiles, allCount, activeCount, totalCookies, proxies, s
         <div className="mt-8 card-dark rounded-3xl p-12 text-center">
           <div className="flex justify-center"><OctopusLogo size={72} /></div>
           <h3 className="mt-4 font-black text-xl text-white">لا توجد ملفات بعد</h3>
-          <p className="mt-2 text-gray-400 text-sm max-w-md mx-auto">أنشئ أول ملف متصفح لك مع بصمة رقمية حقيقية وبروكسي مخصص، وابدأ إدارة حساباتك بأمان.</p>
+          <p className="mt-2 text-gray-400 text-sm max-w-md mx-auto">أنشئ ملف متصفح مستقلاً مع حفظ بيانات التصفح والكوكيز محلياً، وأضف بروكسياً اختيارياً.</p>
           <button onClick={onCreate} className="mt-6 grad-blue px-7 py-3 rounded-xl font-black text-white inline-flex items-center gap-2"><Plus size={18} /> إنشاء ملف جديد</button>
         </div>
       ) : (
@@ -172,7 +229,6 @@ function ProfilesTab({ profiles, allCount, activeCount, totalCookies, proxies, s
               <tbody>
                 {profiles.map((p: Profile) => {
                   const pr = proxyFor(p.proxyId);
-                  const liveSeconds = p.status === "running" ? p.sessionSeconds + (tick % 100000) * 0 : p.sessionSeconds;
                   return (
                     <tr key={p.id} className="border-b border-[#1F2937]/60 hover:bg-[#0B0F19]/60 transition">
                       <td className="p-4"><div className="flex items-center gap-3"><div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${p.status === "running" ? "grad-blue text-white" : "bg-[#1F2937] text-gray-400"}`}><Monitor size={18} /></div><div><div className="font-bold text-white">{p.name}</div><div className="text-[11px] text-gray-500" dir="ltr">{p.resolution} • {p.timezone}</div></div></div></td>
@@ -181,13 +237,13 @@ function ProfilesTab({ profiles, allCount, activeCount, totalCookies, proxies, s
                       <td className="p-4"><span className="flex items-center gap-1.5 font-bold text-amber-400"><Cookie size={15} />{p.cookies}</span></td>
                       <td className="p-4">
                         {p.status === "running" ? (
-                          <div><span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-black border border-emerald-500/30"><span className="w-2 h-2 rounded-full bg-emerald-400 pulse-dot" /> يعمل</span><div className="text-[11px] text-gray-500 mt-1.5 flex items-center gap-1" dir="ltr"><Clock size={11} /> {formatTime(liveSeconds)}</div></div>
+                          <div><span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-black border border-emerald-500/30"><span className="w-2 h-2 rounded-full bg-emerald-400 pulse-dot" /> يعمل</span><div className="text-[11px] text-gray-500 mt-1.5 flex items-center gap-1" dir="ltr"><Clock size={11} /> {formatTime(p.sessionSeconds)}</div></div>
                         ) : <span className="px-2.5 py-1 rounded-full bg-gray-500/10 text-gray-500 text-xs font-bold border border-[#1F2937]">متوقف</span>}
                       </td>
                       <td className="p-4 text-xs text-gray-500">{timeAgo(p.lastActive)}</td>
                       <td className="p-4">
                         <div className="flex items-center gap-1.5">
-                          <button onClick={() => onToggle(p)} className={`px-3 py-2 rounded-lg font-black text-xs flex items-center gap-1.5 transition ${p.status === "running" ? "bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25" : "grad-blue text-white hover:opacity-90"}`}>{p.status === "running" ? <><Square size={13} /> إيقاف</> : <><Play size={13} /> تشغيل</>}</button>
+                          <button onClick={() => onToggle(p)} disabled={busyProfileIds.has(p.id)} className={`px-3 py-2 rounded-lg font-black text-xs flex items-center gap-1.5 transition disabled:opacity-50 ${p.status === "running" ? "bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25" : "grad-blue text-white hover:opacity-90"}`}>{busyProfileIds.has(p.id) ? "جارٍ التنفيذ..." : p.status === "running" ? <><Square size={13} /> إيقاف</> : <><Play size={13} /> تشغيل</>}</button>
                           <button onClick={() => onEdit(p)} className="p-2 rounded-lg border border-[#1F2937] text-gray-400 hover:text-[#1890FF] hover:border-[#1890FF]/50 transition" title="تعديل"><Pencil size={15} /></button>
                           <button onClick={() => onDelete(p)} className="p-2 rounded-lg border border-[#1F2937] text-gray-400 hover:text-red-400 hover:border-red-500/50 transition" title="حذف"><Trash2 size={15} /></button>
                         </div>
@@ -200,7 +256,7 @@ function ProfilesTab({ profiles, allCount, activeCount, totalCookies, proxies, s
           </div>
         </div>
       )}
-      <p className="mt-4 text-xs text-gray-600 flex items-center gap-1.5"><Shield size={13} /> كل ملف يعمل ببصمة مستقلة تماماً — Canvas: {profiles[0]?.fingerprint?.canvasSeed || "—"} • WebGL Noise: {profiles[0]?.webGLNoise ? "مفعّل" : "—"}</p>
+      <p className="mt-4 text-xs text-gray-600 flex items-center gap-1.5"><Shield size={13} /> لكل ملف مجلد بيانات مستقل. يستخدم Chrome/Edge بصمة الجهاز الحقيقية ولا يتم إخفاء webdriver.</p>
     </div>
   );
 }
@@ -235,7 +291,7 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={onClose}>
       <div className="w-full max-w-2xl bg-[#111827] border border-[#1F2937] rounded-3xl max-h-[92vh] overflow-y-auto no-scrollbar animate-slideUp" onClick={e => e.stopPropagation()}>
         <div className="sticky top-0 bg-[#111827] p-6 pb-4 border-b border-[#1F2937] flex items-center justify-between z-10">
-          <div><h2 className="font-black text-xl text-white">{editing ? "تعديل الملف" : "إنشاء ملف متصفح جديد"}</h2><p className="text-xs text-gray-500 mt-0.5">إعداد بصمة رقمية حقيقية لهذا الملف</p></div>
+          <div><h2 className="font-black text-xl text-white">{editing ? "تعديل الملف" : "إنشاء ملف متصفح جديد"}</h2><p className="text-xs text-gray-500 mt-0.5">تُحفظ الجلسات في ملف مستقل؛ إعدادات البصمة وUser-Agent والمنطقة الزمنية لا تغيّر خصائص Chrome/Edge.</p></div>
           <button onClick={onClose} className="p-2 rounded-lg border border-[#1F2937] hover:text-red-400"><X size={18} /></button>
         </div>
         <form onSubmit={submit} className="p-6 space-y-5">
@@ -254,7 +310,7 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
           <div className="grid sm:grid-cols-3 gap-4">
             <div><label className={lbl}>دقة الشاشة</label><select value={resolution} onChange={e => setResolution(e.target.value)} className={sel}>{RESOLUTIONS.map(r => <option key={r} value={r}>{r}</option>)}</select></div>
             <div><label className={lbl}>المنطقة الزمنية</label><select value={timezone} onChange={e => setTimezone(e.target.value)} className={sel}>{TIMEZONES.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
-            <div><label className={lbl}>وضع WebRTC</label><select value={webRTC} onChange={e => setWebRTC(e.target.value as any)} className={sel}><option value="fake">تزييف (موصى به)</option><option value="real">حقيقي</option><option value="disabled">معطّل</option></select></div>
+            <div><label className={lbl}>حماية WebRTC</label><select value={webRTC} onChange={e => setWebRTC(e.target.value as any)} className={sel}><option value="fake">تقييد UDP خارج البروكسي</option><option value="real">افتراضي المتصفح</option><option value="disabled">تقييد UDP خارج البروكسي</option></select></div>
           </div>
 
           <div><label className={lbl}>ربط بروكسي</label>

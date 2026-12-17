@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { Shield, Zap, Fingerprint, Globe, Star, Check, X, Download, ChevronDown, Play, Activity, Cpu, Monitor, Clock, Lock, ArrowLeft, Sparkles, CheckCircle2, Apple, AppWindow } from "lucide-react";
+import { Shield, Zap, Fingerprint, Globe, Star, Check, X, Download, ChevronDown, Play, Activity, Cpu, Monitor, Clock, Lock, ArrowLeft, Sparkles, CheckCircle2, Apple, AppWindow, Gift } from "lucide-react";
 import OctopusLogo from "./OctopusLogo";
 import { PLANS, type PlanId, DOWNLOAD_FILES, SINGLE_FILES, SOURCE_DOWNLOAD } from "@/lib/store";
 
@@ -15,13 +15,13 @@ interface Props {
 const FEATURES = [
   { icon: Shield, title: "أمان متقدم", en: "Enhanced Security", desc: "حماية الملفات بكلمات مرور وتشفير كامل ومصادقة ثنائية 2FA. بياناتك مشفرة محلياً ولا تغادر جهازك أبداً." },
   { icon: Zap, title: "استقرار فائق", en: "99.99% Stability", desc: "تحديثات مستمرة لنواة Chromium بدون أي أعطال أو توقف. تشغيل متواصل على مدار الساعة." },
-  { icon: Fingerprint, title: "تزييف البصمة الرقمية", en: "Real Fingerprint Spoofing", desc: "بصمات حقيقية لـ Canvas و WebGL و AudioContext لتجاوز أنظمة الحماية المتقدمة في فيسبوك وجوجل." },
+  { icon: Monitor, title: "ملفات تصفح مستقلة", en: "Isolated Browser Profiles", desc: "بيانات وملفات تعريف ارتباط محفوظة في مجلد مستقل لكل ملف Chrome أو Edge." },
   { icon: Globe, title: "مدير بروكسي مدمج", en: "Built-in Proxy Manager", desc: "إضافة وفحص بروكسيات HTTP و SOCKS5 مباشرة داخل كل ملف مع قياس زمن الاستجابة الحقيقي." },
 ];
 
 const COMPARE_ROWS = [
   { label: "واجهة عربية سهلة", us: true, them: false },
-  { label: "بصمات متطابقة حقيقية", us: true, them: false },
+  { label: "بيانات تصفح مستقلة لكل ملف", us: true, them: false },
   { label: "تحديثات سريعة لنواة Chromium", us: true, them: false },
   { label: "روبوت الكوكيز الآلي", us: true, them: false },
   { label: "إدارة الفريق والملفات", us: true, them: false },
@@ -123,14 +123,18 @@ export default function Landing({ onLogin, onSignup, onToast, isLoggedIn, onGoDa
         </div>
         <div className="max-w-7xl mx-auto relative grid lg:grid-cols-2 gap-12 items-center">
           <div className="animate-slideUp">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-gradient-to-r from-amber-400/20 via-fuchsia-500/15 to-violet-500/20 px-4 py-2 text-sm font-black text-amber-100 shadow-lg shadow-amber-500/10">
+              <Gift size={17} className="text-amber-300" />
+              <span>هدية من الشبح إلى شات أنغام فلسطين</span>
+            </div>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#1890FF]/40 bg-[#1890FF]/10 text-sm font-bold text-[#69C0FF]">
               <Sparkles size={16} /> الإصدار الجديد 2026 - مجاني بالكامل 100%
             </div>
             <h1 className="mt-6 text-4xl sm:text-5xl xl:text-[56px] font-black leading-[1.15] text-white">
-              متصفح مكافحة التتبع <span className="grad-text">الأسرع والأكثر أماناً</span> لإدارة الحسابات المتعددة
+              ملفات متصفح مستقلة <span className="grad-text">لحفظ الجلسات والكوكيز</span> بسهولة
             </h1>
             <p className="mt-5 text-lg text-gray-400 leading-relaxed">
-              قم بإدارة مئات الحسابات على فيسبوك وجوجل ومنصات التواصل ببصمات أجهزة حقيقية دون حظر مع منصة عصمت أبو عرام.
+              شغّل Chrome أو Edge ببيانات مستخدم منفصلة لكل ملف، وأدر إعدادات البروكسي من واجهة عربية بسيطة.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <button onClick={() => onSignup()} className="grad-blue px-7 py-3.5 rounded-2xl font-black text-white shadow-xl shadow-[#1890FF]/30 hover:scale-[1.02] transition flex items-center gap-2">
@@ -408,6 +412,10 @@ export default function Landing({ onLogin, onSignup, onToast, isLoggedIn, onGoDa
       <footer className="border-t border-[#1F2937] bg-[#111827]/50">
         <div className="max-w-7xl mx-auto px-4 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3"><OctopusLogo size={36} /><div><div className="font-black text-white">عصمت أبو عرام</div><div className="text-xs text-gray-500" dir="ltr">Esmat Abu Aram</div></div></div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-gradient-to-r from-amber-400/15 via-fuchsia-500/10 to-violet-500/15 px-4 py-2 text-sm font-black text-amber-100">
+            <Gift size={17} className="text-amber-300" />
+            <span>هدية من الشبح إلى شات أنغام فلسطين</span>
+          </div>
           <div className="flex flex-wrap justify-center gap-5 text-sm text-gray-400">
             {[["features", "المميزات"], ["pricing", "الباقات"], ["download", "التحميل"], ["faq", "الأسئلة الشائعة"]].map(([id, l]) => <button key={id} onClick={() => scrollTo(id)} className="hover:text-[#1890FF]">{l}</button>)}
           </div>
