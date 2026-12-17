@@ -274,16 +274,17 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
   const [timezone, setTimezone] = useState(editing?.timezone || "Asia/Riyadh");
   const [proxyId, setProxyId] = useState<string>(editing?.proxyId || "");
   const [fp, setFp] = useState<FP>(editing?.fingerprint || generateFingerprint("windows"));
-  const [deviceQuery, setDeviceQuery] = useState("");
+  const [deviceTab, setDeviceTab] = useState<"all" | "desktop" | "mobile">("all");
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
   const [geoId, setGeoId] = useState("ps-hebron");
   const [neighborhood, setNeighborhood] = useState("???");
   const [carrier, setCarrier] = useState("???? Jawwal 5G/4G");
   const selectedGeo = GEO_NETWORKS.find(g => g.id === geoId) || GEO_NETWORKS[0];
-  const filteredDevices = DEVICE_PRESETS.filter(d => d.name.toLowerCase().includes(deviceQuery.toLowerCase()));
+  const filteredDevices = DEVICE_PRESETS.filter(d => deviceTab === "all" || d.category === deviceTab);
   const applyDevice = (id: string) => {
     const d = DEVICE_PRESETS.find(x => x.id === id);
     if (!d) return;
-    setOs(d.os); setUa(d.userAgent); setResolution(d.resolution);
+    setSelectedDeviceId(d.id); setOs(d.os); setUa(d.userAgent); setResolution(d.resolution);
     setFp(prev => ({ ...prev, platform: d.platform, gpu: d.gpu, cpu: d.cpu, ram: d.ram, touchPoints: d.touchPoints }));
   };
   const applyGeo = (id: string) => {
@@ -319,22 +320,30 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
           {error && <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold"><AlertCircle size={16} />{error}</div>}
 
           <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937] space-y-3">
-            <div className="text-xs font-black text-[#69C0FF]">?????? ?????? (??????? ????/???? ?? ???? ????)</div>
-            <input value={deviceQuery} onChange={e => setDeviceQuery(e.target.value)} placeholder="????: Windows XP, Windows 7, 10, 11, Samsung S25, iPhone 16..." className="w-full bg-[#111827] border border-[#1F2937] rounded-xl py-2 px-3 text-xs" />
-            <select onChange={e => applyDevice(e.target.value)} className={sel} defaultValue="">
-              <option value="" disabled>???? ?? {filteredDevices.length} ???? ????? ????...</option>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-black text-[#69C0FF]">{"اختر الجهاز بضغطة ماوس (كمبيوتر أو هاتف)"}</span>
+              <div className="flex gap-1.5">
+                {([["all", "الكل"], ["desktop", "كمبيوتر"], ["mobile", "هواتف"]] as const).map(([k, label]) => (
+                  <button key={k} type="button" onClick={() => setDeviceTab(k)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${deviceTab === k ? "bg-[#1890FF] text-white" : "bg-[#111827] text-gray-400 hover:text-white"}`}>{label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto pr-1">
               {filteredDevices.map(d => (
-                <option key={d.id} value={d.id}>[{d.category === "mobile" ? "????" : "???????"}] {d.name} ({d.resolution})</option>
+                <button key={d.id} type="button" onClick={() => applyDevice(d.id)} className={`text-right p-2.5 rounded-xl border text-xs transition ${selectedDeviceId === d.id ? "bg-[#1890FF]/20 border-[#1890FF] text-white font-bold" : "bg-[#111827] border-[#1F2937] text-gray-300 hover:border-[#1890FF]/50"}`}>
+                  <div className="truncate">{d.name}</div>
+                  <div className="text-[10px] text-gray-500 mt-0.5" dir="ltr">{d.category === "mobile" ? "Mobile" : "PC"} ? {d.resolution}</div>
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937] space-y-3">
-            <div className="text-xs font-black text-emerald-400">?????? ???????? ???????? ????? ????? ?????????</div>
+            <div className="text-xs font-black text-emerald-400">{"الموقع الجغرافي والمنطقة والحي وشبكة الاتصالات"}</div>
             <div className="grid sm:grid-cols-3 gap-3">
-              <div><label className={lbl}>?????? ????????</label><select value={geoId} onChange={e => applyGeo(e.target.value)} className={sel}>{GEO_NETWORKS.map(g => <option key={g.id} value={g.id}>{g.country} - {g.region}</option>)}</select></div>
-              <div><label className={lbl}>???? / ??????</label><select value={neighborhood} onChange={e => setNeighborhood(e.target.value)} className={sel}>{selectedGeo.neighborhoods.map(n => <option key={n} value={n}>{n}</option>)}</select></div>
-              <div><label className={lbl}>?????? / ???? ??????</label><select value={carrier} onChange={e => setCarrier(e.target.value)} className={sel}>{selectedGeo.carriers.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+              <div><label className={lbl}>{"الدولة والمنطقة"}</label><select value={geoId} onChange={e => applyGeo(e.target.value)} className={sel}>{GEO_NETWORKS.map(g => <option key={g.id} value={g.id}>{g.country} - {g.region}</option>)}</select></div>
+              <div><label className={lbl}>{"الحي / البلدة"}</label><select value={neighborhood} onChange={e => setNeighborhood(e.target.value)} className={sel}>{selectedGeo.neighborhoods.map(n => <option key={n} value={n}>{n}</option>)}</select></div>
+              <div><label className={lbl}>{"الشبكة / مزود الخدمة"}</label><select value={carrier} onChange={e => setCarrier(e.target.value)} className={sel}>{selectedGeo.carriers.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
             </div>
           </div>
 
