@@ -41,7 +41,7 @@ export default function Dashboard(props: Props) {
   const [cloudFull, setCloudFull] = useState(false);
   const [cloudTimer, setCloudTimer] = useState(0);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!cloudLiveUrl || cloudTimer <= 0) return;
     const t = setInterval(() => setCloudTimer(s => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(t);
@@ -814,4 +814,5 @@ function SettingsTab({ user, profiles, proxies, onChangePassword, onExport, onDe
     </div>
   );
 }
+
 
