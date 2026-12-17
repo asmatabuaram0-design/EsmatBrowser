@@ -296,6 +296,29 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
     setFp(prev => ({ ...prev, language: g.language }));
   };
   const [error, setError] = useState("");
+  const [fetchingFree, setFetchingFree] = useState(false);
+  const [filterCountry, setFilterCountry] = useState("");
+  const [filterProto, setFilterProto] = useState<"HTTP" | "SOCKS5">("HTTP");
+  const fetchGlobalProxies = async () => {
+    setFetchingFree(true);
+    try {
+      const q = `?type=${filterProto}${filterCountry ? "&country=" + encodeURIComponent(filterCountry) : ""}`;
+      const res = await fetch("/api/free-proxies" + q);
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.proxies) && data.proxies.length > 0) {
+        data.proxies.forEach((p: any) => {
+          onAdd({ host: p.host, port: p.port, type: filterProto, username: "", password: "" });
+        });
+        onToast(`تم جلب ${data.proxies.length} بروكسي شغال من العالم!`, "success");
+      } else {
+        onToast("لم يتم العثور على بروكسي نشط حالياً لهذه الدولة — جرّب الكل", "error");
+      }
+    } catch {
+      onToast("حدث خطأ أثناء جلب البروكسيات", "error");
+    } finally {
+      setFetchingFree(false);
+    }
+  };
 
   const genAll = () => { const f = generateFingerprint(os); setFp(f); setUa(generateUA(os)); setResolution(RESOLUTIONS[Math.floor(Math.random() * RESOLUTIONS.length)]); setTimezone(TIMEZONES[Math.floor(Math.random() * TIMEZONES.length)]); };
   const changeOs = (v: OSId) => { setOs(v); setUa(generateUA(v)); setFp(generateFingerprint(v)); };
@@ -436,6 +459,42 @@ function ProxiesTab({ proxies, profiles, onAdd, onDelete, onCheck, onToast }: an
       </form>
 
       <div>
+        <div className="card-dark rounded-3xl p-5 mb-5 border border-[#1890FF]/30 bg-[#1890FF]/5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 className="font-black text-sm text-white">{"جلب بروكسيات مجانية شغالة من جميع أنحاء العالم"}</h4>
+              <p className="text-xs text-gray-400 mt-0.5">{"يفحص السيرفر عشرات البروكسيات الحية ويضيف الشغال منها فوراً"}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select value={filterProto} onChange={e => setFilterProto(e.target.value as any)} className="bg-[#0B0F19] border border-[#1F2937] rounded-xl py-2 px-3 text-xs text-white">
+                <option value="HTTP">HTTP</option>
+                <option value="SOCKS5">SOCKS5</option>
+              </select>
+              <select value={filterCountry} onChange={e => setFilterCountry(e.target.value)} className="bg-[#0B0F19] border border-[#1F2937] rounded-xl py-2 px-3 text-xs text-white">
+                <option value="">{"كل دول العالم"}</option>
+                <option value="United States">USA - أمريكا</option>
+                <option value="Germany">Germany - ألمانيا</option>
+                <option value="United Kingdom">UK - بريطانيا</option>
+                <option value="France">France - فرنسا</option>
+                <option value="Netherlands">Netherlands - هولندا</option>
+                <option value="Singapore">Singapore - سنغافورة</option>
+                <option value="Brazil">Brazil - البرازيل</option>
+                <option value="Turkey">Turkey - تركيا</option>
+                <option value="Saudi Arabia">Saudi Arabia - السعودية</option>
+                <option value="United Arab Emirates">UAE - الإمارات</option>
+                <option value="Egypt">Egypt - مصر</option>
+                <option value="Jordan">Jordan - الأردن</option>
+                <option value="Canada">Canada - كندا</option>
+                <option value="Russia">Russia - روسيا</option>
+                <option value="Japan">Japan - اليابان</option>
+                <option value="India">India - الهند</option>
+              </select>
+              <button type="button" onClick={fetchGlobalProxies} disabled={fetchingFree} className="grad-blue px-4 py-2 rounded-xl text-xs font-black text-white flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50">
+                <RefreshCw size={14} className={fetchingFree ? "animate-spin" : ""} /> {fetchingFree ? "جارٍ الفحص..." : "جلب الآن"}
+              </button>
+            </div>
+          </div>
+        </div>
         <div className="flex items-center justify-between mb-4"><h3 className="font-black text-lg text-white">البروكسيات المحفوظة ({proxies.length})</h3><span className="text-xs text-gray-500 flex items-center gap-1.5"><Wifi size={13} /> فحص زمن الاستجابة الحقيقي</span></div>
         {proxies.length === 0 ? (
           <div className="card-dark rounded-3xl p-10 text-center"><Globe size={44} className="mx-auto text-gray-600" /><p className="mt-3 font-bold text-gray-300">لا توجد بروكسيات محفوظة</p><p className="text-sm text-gray-500 mt-1">أضف بروكسي HTTP أو SOCKS5 من النموذج واربطه بملفاتك</p></div>
