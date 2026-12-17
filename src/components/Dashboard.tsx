@@ -233,8 +233,8 @@ export default function Dashboard(props: Props) {
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 {cloudProfile.name}
               </span>
-              <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} title="Reload" className="px-2.5 py-1.5 rounded-xl bg-[#111827] border border-[#1F2937] text-gray-300 hover:text-white text-xs font-bold">?</button>
-              <button onClick={() => navigateCloud(cloudProfile, "https://ipify.org")} title="Home" className="px-2.5 py-1.5 rounded-xl bg-[#111827] border border-[#1F2937] text-gray-300 hover:text-white text-xs font-bold">?</button>
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} title="Reload" className="px-2.5 py-1.5 rounded-xl bg-[#111827] border border-[#1F2937] text-gray-300 hover:text-white text-xs font-bold">Reload</button>
+              <button onClick={() => navigateCloud(cloudProfile, "https://ipify.org")} title="Home" className="px-2.5 py-1.5 rounded-xl bg-[#111827] border border-[#1F2937] text-gray-300 hover:text-white text-xs font-bold">Home</button>
               <input value={cloudUrl} onChange={e => setCloudUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && navigateCloud(cloudProfile, cloudUrl)} className="flex-1 min-w-[200px] bg-[#111827] border border-[#1F2937] rounded-xl px-3 py-1.5 text-xs text-white" dir="ltr" />
               <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} className="grad-blue px-4 py-1.5 rounded-xl text-xs font-black text-white">{cloudLoading ? "..." : "Go"}</button>
               {cloudLiveUrl && (
@@ -814,5 +814,6 @@ function SettingsTab({ user, profiles, proxies, onChangePassword, onExport, onDe
     </div>
   );
 }
+
 
 

@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     const height = parseInt(hStr, 10) || 800;
 
     const query = `
-      mutation LiveSession($url: String!, $width: Int!, $height: Int!) {
+      mutation LiveSession($url: String!, $width: Float!, $height: Float!) {
         viewport(width: $width, height: $height) {
           width
           height
@@ -74,3 +74,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: e.message }, { status: 500 });
   }
 }
+
