@@ -225,7 +225,7 @@ export default function Dashboard(props: Props) {
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <a href="https://github.com" className="flex-1 grad-blue py-3 rounded-xl font-black text-white text-center text-sm hover:opacity-90">{"تحميل نسخة الكمبيوتر (Windows ZIP)"}</a>
+              <a href="https://github.comasmatabuaram0-design/EsmatBrowser/archive/refs/heads/main.zip" className="flex-1 grad-blue py-3 rounded-xl font-black text-white text-center text-sm hover:opacity-90">{"تحميل نسخة الكمبيوتر (Windows ZIP)"}</a>
               <button onClick={() => setCloudProfile(null)} className="px-6 py-3 rounded-xl border border-[#1F2937] font-bold text-sm text-gray-300 hover:text-white">{"إغلاق"}</button>
             </div>
           </div>
