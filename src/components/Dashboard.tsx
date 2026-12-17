@@ -35,7 +35,8 @@ export default function Dashboard(props: Props) {
   const [editing, setEditing] = useState<Profile | null>(null);
   const [cloudProfile, setCloudProfile] = useState<Profile | null>(null);
   const [cloudUrl, setCloudUrl] = useState("https://ipify.org");
-  const [cloudLiveUrl, setCloudLiveUrl] = useState(""); const [cloudSessionId, setCloudSessionId] = useState("");
+  const [cloudLiveUrl, setCloudLiveUrl] = useState("");
+  const [cloudWsEndpoint, setCloudWsEndpoint] = useState("");
   const [cloudError, setCloudError] = useState("");
   const [cloudLoading, setCloudLoading] = useState(false);
   const [cloudFull, setCloudFull] = useState(false);
@@ -47,11 +48,15 @@ export default function Dashboard(props: Props) {
     return () => clearInterval(t);
   }, [cloudLiveUrl, cloudTimer]);
 
-  const navigateCloud = async (p: Profile, targetUrl: string) => {
-    setCloudLoading(true);
+  const navigateCloud = async (p: Profile, targetUrl: string, forceNew = false) => {
+    const canReuse = Boolean(cloudLiveUrl && cloudWsEndpoint && cloudTimer > 2 && !forceNew);
+    if (!canReuse) {
+      setCloudLoading(true);
+      setCloudLiveUrl("");
+      setCloudWsEndpoint("");
+      setCloudTimer(0);
+    }
     setCloudError("");
-    setCloudLiveUrl("");
-    setCloudTimer(0);
     setCloudUrl(targetUrl);
     const proxy = p.proxyId ? proxies.find(x => x.id === p.proxyId) : null;
     try {
@@ -63,13 +68,18 @@ export default function Dashboard(props: Props) {
           userAgent: p.userAgent,
           language: p.fingerprint?.language,
           resolution: p.resolution || "1280x800",
-          proxy: proxy ? { host: proxy.host, port: proxy.port, type: proxy.type } : null, sessionId: cloudSessionId,
+          proxy: proxy ? { host: proxy.host, port: proxy.port, type: proxy.type } : null,
+          wsEndpoint: canReuse ? cloudWsEndpoint : "",
+          forceNew,
         }),
       });
       const data = await res.json();
-      if (data.ok && data.liveUrl) {
-        setCloudLiveUrl(data.liveUrl); setCloudSessionId(data.sessionId || "");
-        setCloudTimer(60);
+      if (data.ok) {
+        if (!data.reused && data.liveUrl) {
+          setCloudLiveUrl(data.liveUrl);
+          setCloudWsEndpoint(data.wsEndpoint || "");
+          setCloudTimer(60);
+        }
       } else {
         setCloudError(data.error || "Error starting live browser");
       }
@@ -248,7 +258,7 @@ export default function Dashboard(props: Props) {
               <button onClick={() => setCloudFull(f => !f)} title="Fullscreen" className="px-2.5 py-1.5 rounded-xl bg-[#111827] border border-[#1F2937] text-gray-300 hover:text-white text-xs font-bold">
                 {cloudFull ? "Exit Full" : "Full"}
               </button>
-              <button onClick={() => { if (cloudSessionId) { fetch("/api/cloud-browse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "stop", sessionId: cloudSessionId }) }).catch(() => {}); setCloudSessionId(""); } setCloudProfile(null); setCloudFull(false); }} className="p-1.5 rounded-xl border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
+              <button onClick={() => { setCloudProfile(null); setCloudFull(false); setCloudLiveUrl(""); setCloudWsEndpoint(""); setCloudTimer(0); }} className="p-1.5 rounded-xl border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
             </div>
             <div className="px-3 py-1.5 bg-[#0f1623] border-b border-[#1F2937] flex items-center justify-between text-[11px] text-gray-400">
               <div className="flex items-center gap-3">

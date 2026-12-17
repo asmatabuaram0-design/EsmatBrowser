@@ -2,33 +2,100 @@
 
 export const runtime = "nodejs";
 
+function resolveTarget(url?: string) {
+  let input = (url || "https://ipify.org").trim();
+  if (!/^https?:\/\//i.test(input) && (!input.includes(".") || input.includes(" "))) {
+    return ["https://duckduckgo", ".com/?q="].join("") + encodeURIComponent(input);
+  }
+  if (!/^https?:\/\//i.test(input)) {
+    return "https://" + input;
+  }
+  return input;
+}
+
+async function navigateExistingSession(wsEndpoint: string, targetUrl: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    try {
+      const ws = new WebSocket(wsEndpoint);
+      const timer = setTimeout(() => {
+        try { ws.close(); } catch {}
+        resolve(false);
+      }, 6000);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ id: 1, method: "Target.getTargets" }));
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(String(event.data));
+          if (msg.id === 1 && msg.result?.targetInfos) {
+            const pageTarget = msg.result.targetInfos.find((t: any) => t.type === "page");
+            if (!pageTarget) {
+              clearTimeout(timer);
+              ws.close();
+              resolve(false);
+              return;
+            }
+            ws.send(JSON.stringify({
+              id: 2,
+              method: "Target.attachToTarget",
+              params: { targetId: pageTarget.targetId, flatten: true },
+            }));
+          } else if (msg.id === 2 && msg.result?.sessionId) {
+            ws.send(JSON.stringify({
+              id: 3,
+              sessionId: msg.result.sessionId,
+              method: "Page.navigate",
+              params: { url: targetUrl },
+            }));
+          } else if (msg.id === 3) {
+            clearTimeout(timer);
+            setTimeout(() => {
+              try { ws.close(); } catch {}
+              resolve(true);
+            }, 300);
+          }
+        } catch {
+          clearTimeout(timer);
+          try { ws.close(); } catch {}
+          resolve(false);
+        }
+      };
+
+      ws.onerror = () => {
+        clearTimeout(timer);
+        resolve(false);
+      };
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 export async function POST(req: Request) {
   try {
-    const { url, resolution, proxy, action, sessionId } = await req.json();
+    const { url, resolution, proxy, wsEndpoint, forceNew } = await req.json();
     const token = process.env.BROWSERLESS_API_KEY;
     if (!token) {
       throw new Error("BROWSERLESS_API_KEY is missing in environment variables");
     }
 
-    // إغلاق الجلسة السابقة فوراً لتحرير الحد الأقصى في الخطة المجانية
-    if (sessionId) {
-      const killUrl = ["https://production-sfo", ".browserless", ".io/kill/"].join("") + `${sessionId}?token=${token}`;
-      await fetch(killUrl, { method: "GET" }).catch(() => {});
+    const target = resolveTarget(url);
+
+    // 1. إذا كانت هناك جلسة نشطة حالياً، وجّهها للرابط الجديد فوراً دون فتح جلسة جديدة
+    if (wsEndpoint && !forceNew) {
+      const navigated = await navigateExistingSession(wsEndpoint, target);
+      if (navigated) {
+        return NextResponse.json({
+          ok: true,
+          reused: true,
+          wsEndpoint,
+        });
+      }
     }
 
-    if (action === "stop") {
-      return NextResponse.json({ ok: true });
-    }
-
-    let input = (url || "https://ipify.org").trim();
-    let target = input;
-
-    if (!/^https?:\/\//i.test(input) && (!input.includes(".") || input.includes(" "))) {
-      target = ["https://duckduckgo", ".com/?q="].join("") + encodeURIComponent(input);
-    } else if (!/^https?:\/\//i.test(input)) {
-      target = "https://" + input;
-    }
-
+    // 2. فتح جلسة جديدة فقط عند التشغيل الأول أو عند انتهاء الوقت
     let bqlEndpoint = ["https://production-sfo", ".browserless", ".io/chromium/bql?token="].join("") + token;
     if (proxy && proxy.host && proxy.port) {
       bqlEndpoint += `&--proxy-server=${encodeURIComponent(`${proxy.type || "http"}://${proxy.host}:${proxy.port}`)}`;
@@ -68,22 +135,24 @@ export async function POST(req: Request) {
     const json = await res.json();
     if (!res.ok || json.errors) {
       const msg = json.errors?.[0]?.message || JSON.stringify(json);
+      if (msg.includes("concurrency limit")) {
+        throw new Error("الجلسة السابقة ما زالت تغلق في السحابة، انتظر 15 ثانية ثم اضغط Reconnect");
+      }
       throw new Error(`BrowserQL Error: ${msg}`);
     }
 
     const liveUrl = json.data?.liveURL?.liveURL;
+    const newWsEndpoint = json.data?.reconnect?.browserWSEndpoint || "";
+
     if (!liveUrl) {
       throw new Error("No liveURL returned from BrowserQL");
     }
 
-    // استخراج معرف الجلسة من الرابط لإمكانية إغلاقها لاحقاً
-    const match = liveUrl.match(/\/sessions\/([^/?]+)/);
-    const newSessionId = match ? match[1] : "";
-
     return NextResponse.json({
       ok: true,
+      reused: false,
       liveUrl,
-      sessionId: newSessionId,
+      wsEndpoint: newWsEndpoint,
     });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e.message }, { status: 500 });
