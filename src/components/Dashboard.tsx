@@ -33,6 +33,29 @@ export default function Dashboard(props: Props) {
   const [search, setSearch] = useState("");
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
+  const [cloudProfile, setCloudProfile] = useState<Profile | null>(null);
+  const [cloudUrl, setCloudUrl] = useState("https://ipinfo.io");
+  const [cloudHtml, setCloudHtml] = useState("");
+  const [cloudLoading, setCloudLoading] = useState(false);
+
+  const loadCloudPage = async (p: Profile, targetUrl: string) => {
+    setCloudLoading(true);
+    setCloudUrl(targetUrl);
+    try {
+      const res = await fetch("/api/cloud-browse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: targetUrl, userAgent: p.userAgent, language: p.fingerprint?.language }),
+      });
+      const data = await res.json();
+      if (data.ok) setCloudHtml(data.html);
+      else setCloudHtml(`<div style="color:white;padding:30px;font-family:sans-serif">???? ????? ??????: ${data.error}</div>`);
+    } catch {
+      setCloudHtml('<div style="color:white;padding:30px;font-family:sans-serif">??? ??? ?? ??????? ???????</div>');
+    } finally {
+      setCloudLoading(false);
+    }
+  };
   const [busyProfileIds, setBusyProfileIds] = useState<Set<string>>(new Set());
 
   const filtered = useMemo(() => profiles.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.os.includes(search.toLowerCase())), [profiles, search]);
@@ -174,6 +197,20 @@ export default function Dashboard(props: Props) {
           {tab === "settings" && <SettingsTab user={user} profiles={profiles} proxies={proxies} onChangePassword={props.onChangePassword} onExport={props.onExport} onDeleteAccount={props.onDeleteAccount} onToast={props.onToast} onLogout={props.onLogout} />}
         </div>
       </main>
+
+      {cloudProfile && (
+        <div className="fixed inset-0 z-[95] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="w-full max-w-6xl h-[88vh] bg-[#111827] border border-[#1F2937] rounded-2xl flex flex-col overflow-hidden">
+            <div className="p-3 bg-[#0B0F19] border-b border-[#1F2937] flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-black">{cloudProfile.name}</span>
+              <input value={cloudUrl} onChange={e => setCloudUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && loadCloudPage(cloudProfile, cloudUrl)} className="flex-1 bg-[#111827] border border-[#1F2937] rounded-xl px-3 py-1.5 text-xs text-white" dir="ltr" />
+              <button onClick={() => loadCloudPage(cloudProfile, cloudUrl)} className="grad-blue px-4 py-1.5 rounded-xl text-xs font-black text-white">{cloudLoading ? "???? ?????..." : "??????"}</button>
+              <button onClick={() => setCloudProfile(null)} className="p-1.5 rounded-lg border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
+            </div>
+            <iframe srcDoc={cloudHtml} className="w-full flex-1 bg-white" sandbox="allow-scripts allow-forms allow-same-origin" />
+          </div>
+        </div>
+      )}
 
       {showProfileModal && (
         <ProfileModal

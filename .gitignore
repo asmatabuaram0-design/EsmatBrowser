@@ -2,3 +2,4 @@ node_modules
 browser-profiles/
 .next/
 tsconfig.tsbuildinfo
+.vercel
