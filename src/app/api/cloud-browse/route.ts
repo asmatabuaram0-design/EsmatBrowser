@@ -4,12 +4,12 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
-    const { url, userAgent, language } = await req.json();
+    const { url, userAgent, language, resolution, proxy, action } = await req.json();
     let input = (url || "https://ipify.org").trim();
     let target = input;
 
     if (!/^https?:\/\//i.test(input) && (!input.includes(".") || input.includes(" "))) {
-      target = ["https://html", ".duckduckgo", ".com/html/?q="].join("") + encodeURIComponent(input);
+      target = ["https://www", ".google", ".com/search?q="].join("") + encodeURIComponent(input);
     } else if (!/^https?:\/\//i.test(input)) {
       target = "https://" + input;
     }
@@ -19,25 +19,56 @@ export async function POST(req: Request) {
       throw new Error("BROWSERLESS_API_KEY is missing in environment variables");
     }
 
-    const endpoint = ["https://production-sfo", ".browserless", ".io/content?token="].join("") + token;
+    const [wStr, hStr] = (resolution || "1280x800").split("x");
+    const width = parseInt(wStr, 10) || 1280;
+    const height = parseInt(hStr, 10) || 800;
+
+    let endpoint = ["https://production-sfo", ".browserless", ".io/function?token="].join("") + token;
+    if (proxy && proxy.host && proxy.port) {
+      endpoint += `&--proxy-server=${encodeURIComponent(`${proxy.type || "http"}://${proxy.host}:${proxy.port}`)}`;
+    }
+
+    const puppeteerCode = `
+      export default async function ({ page, context }) {
+        const { target, userAgent, language, width, height, action } = context;
+        await page.setViewport({ width, height });
+        if (userAgent) await page.setUserAgent(userAgent);
+        if (language) {
+          await page.setExtraHTTPHeaders({ "Accept-Language": language });
+        }
+        await page.goto(target, { waitUntil: "networkidle2", timeout: 25000 }).catch(() => {});
+        
+        if (action) {
+          if (action.type === "click") {
+            await page.mouse.click(action.x, action.y);
+            await new Promise(r => setTimeout(r, 1500));
+          } else if (action.type === "type" && action.text) {
+            await page.keyboard.type(action.text, { delay: 40 });
+            if (action.enter) {
+              await page.keyboard.press("Enter");
+              await new Promise(r => setTimeout(r, 2000));
+            }
+          } else if (action.type === "scroll") {
+            await page.evaluate((dy) => window.scrollBy(0, dy), action.deltaY || 400);
+            await new Promise(r => setTimeout(r, 600));
+          }
+        }
+
+        const screenshot = await page.screenshot({ encoding: "base64", type: "jpeg", quality: 82 });
+        const finalUrl = page.url();
+        return {
+          data: { screenshot, finalUrl, width, height },
+          type: "application/json"
+        };
+      }
+    `;
 
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        url: target,
-        userAgent: {
-          userAgent: userAgent || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        },
-        setExtraHTTPHeaders: {
-          "Accept-Language": language || "en-US,en;q=0.9",
-        },
-        gotoOptions: {
-          waitUntil: "networkidle2",
-          timeout: 25000,
-        },
+        code: puppeteerCode,
+        context: { target, userAgent, language, width, height, action },
       }),
     });
 
@@ -46,15 +77,14 @@ export async function POST(req: Request) {
       throw new Error(`Browserless Error (${res.status}): ${errText}`);
     }
 
-    const html = await res.text();
-    const finalUrl = res.headers.get("x-final-url") || target;
-    const origin = new URL(finalUrl).origin;
-
-    const processedHtml = /<head>/i.test(html)
-      ? html.replace(/<head>/i, `<head><base href="${origin}/">`)
-      : `<head><base href="${origin}/"></head>${html}`;
-
-    return NextResponse.json({ ok: true, html: processedHtml, finalUrl });
+    const result = await res.json();
+    return NextResponse.json({
+      ok: true,
+      screenshot: result.screenshot,
+      finalUrl: result.finalUrl || target,
+      width: result.width || width,
+      height: result.height || height,
+    });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e.message }, { status: 500 });
   }
