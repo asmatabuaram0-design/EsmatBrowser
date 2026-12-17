@@ -297,52 +297,6 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
   };
   const [error, setError] = useState("");
   const [fetchingFree, setFetchingFree] = useState(false);
-  const [bulkText, setBulkText] = useState("");
-  const importBulk = () => {
-    const lines = bulkText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    let added = 0;
-    for (const line of lines) {
-      const m = /^(?:(socks5|socks4|http|https):\/\/)?([\d.]+):(\d+)$/i.exec(line);
-      if (m) {
-        const pType = (m[1] && m[1].toUpperCase().startsWith("SOCKS")) ? "SOCKS5" : "HTTP";
-        onAdd({ host: m[2], port: Number(m[3]), type: pType, username: "", password: "" });
-        added++;
-      }
-    }
-    if (added > 0) {
-      onToast(`تمت إضافة ${added} بروكسي دفعة واحدة!`, "success");
-      setBulkText("");
-    } else {
-      onToast("لم يتم العثور على صيغة صحيحة", "error");
-    }
-  };
-  const clearOffline = () => {
-    const offline = proxies.filter((p: ProxyItem) => p.status === "offline");
-    offline.forEach((p: ProxyItem) => onDelete(p.id));
-    onToast(`تم حذف ${offline.length} بروكسي غير متصل`, "info");
-  };
-  const [filterCountry, setFilterCountry] = useState("");
-  const [filterProto, setFilterProto] = useState<"HTTP" | "SOCKS5">("HTTP");
-  const fetchGlobalProxies = async () => {
-    setFetchingFree(true);
-    try {
-      const q = `?type=${filterProto}${filterCountry ? "&country=" + encodeURIComponent(filterCountry) : ""}`;
-      const res = await fetch("/api/free-proxies" + q);
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.proxies) && data.proxies.length > 0) {
-        data.proxies.forEach((p: any) => {
-          onAdd({ host: p.host, port: p.port, type: filterProto, username: "", password: "" });
-        });
-        onToast(`تم جلب ${data.proxies.length} بروكسي شغال من العالم!`, "success");
-      } else {
-        onToast("لم يتم العثور على بروكسي نشط حالياً — جرّب الكل", "error");
-      }
-    } catch {
-      onToast("حدث خطأ أثناء جلب البروكسيات", "error");
-    } finally {
-      setFetchingFree(false);
-    }
-  };
 const genAll = () => { const f = generateFingerprint(os); setFp(f); setUa(generateUA(os)); setResolution(RESOLUTIONS[Math.floor(Math.random() * RESOLUTIONS.length)]); setTimezone(TIMEZONES[Math.floor(Math.random() * TIMEZONES.length)]); };
   const changeOs = (v: OSId) => { setOs(v); setUa(generateUA(v)); setFp(generateFingerprint(v)); };
 
@@ -456,6 +410,7 @@ function ProxiesTab({ proxies, profiles, onAdd, onDelete, onCheck, onToast }: an
   const [fetchingFree, setFetchingFree] = useState(false);
   const [filterCountry, setFilterCountry] = useState("");
   const [filterProto, setFilterProto] = useState<"HTTP" | "SOCKS5">("HTTP");
+  const [bulkText, setBulkText] = useState("");
   const fetchGlobalProxies = async () => {
     setFetchingFree(true);
     try {
@@ -475,6 +430,29 @@ function ProxiesTab({ proxies, profiles, onAdd, onDelete, onCheck, onToast }: an
     } finally {
       setFetchingFree(false);
     }
+  };
+  const importBulk = () => {
+    const lines = bulkText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let added = 0;
+    for (const line of lines) {
+      const m = /^(?:(socks5|socks4|http|https):\/\/)?([\d.]+):(\d+)$/i.exec(line);
+      if (m) {
+        const pType = (m[1] && m[1].toUpperCase().startsWith("SOCKS")) ? "SOCKS5" : "HTTP";
+        onAdd({ host: m[2], port: Number(m[3]), type: pType, username: "", password: "" });
+        added++;
+      }
+    }
+    if (added > 0) {
+      onToast(`تمت إضافة ${added} بروكسي دفعة واحدة!`, "success");
+      setBulkText("");
+    } else {
+      onToast("لم يتم العثور على صيغة صحيحة", "error");
+    }
+  };
+  const clearOffline = () => {
+    const offline = proxies.filter((p: ProxyItem) => p.status === "offline");
+    offline.forEach((p: ProxyItem) => onDelete(p.id));
+    onToast(`تم حذف ${offline.length} بروكسي غير متصل`, "info");
   };
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setError("");
