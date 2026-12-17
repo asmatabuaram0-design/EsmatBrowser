@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { LayoutDashboard, Globe, Bot, Download, LogOut, Plus, Play, Square, Pencil, Trash2, Search, X, RefreshCw, Shield, Zap, Fingerprint, Monitor, Clock, Cookie, Settings, User as UserIcon, Database, CheckCircle2, AlertCircle, Home, Wifi, Server, KeyRound, Save, Cpu, Activity, Gift } from "lucide-react";
 import OctopusLogo from "./OctopusLogo";
+import { DEVICE_PRESETS, GEO_NETWORKS } from "@/data/presets";
 import { PLANS, TIMEZONES, RESOLUTIONS, type User, type Profile, type ProxyItem, type OSId, type PlanId, generateFingerprint, generateUA, formatTime, timeAgo, DOWNLOAD_FILES, SINGLE_FILES, SOURCE_DOWNLOAD, type Fingerprint as FP } from "@/lib/store";
 
 interface Props {
@@ -273,6 +274,26 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
   const [timezone, setTimezone] = useState(editing?.timezone || "Asia/Riyadh");
   const [proxyId, setProxyId] = useState<string>(editing?.proxyId || "");
   const [fp, setFp] = useState<FP>(editing?.fingerprint || generateFingerprint("windows"));
+  const [deviceQuery, setDeviceQuery] = useState("");
+  const [geoId, setGeoId] = useState("ps-hebron");
+  const [neighborhood, setNeighborhood] = useState("???");
+  const [carrier, setCarrier] = useState("???? Jawwal 5G/4G");
+  const selectedGeo = GEO_NETWORKS.find(g => g.id === geoId) || GEO_NETWORKS[0];
+  const filteredDevices = DEVICE_PRESETS.filter(d => d.name.toLowerCase().includes(deviceQuery.toLowerCase()));
+  const applyDevice = (id: string) => {
+    const d = DEVICE_PRESETS.find(x => x.id === id);
+    if (!d) return;
+    setOs(d.os); setUa(d.userAgent); setResolution(d.resolution);
+    setFp(prev => ({ ...prev, platform: d.platform, gpu: d.gpu, cpu: d.cpu, ram: d.ram, touchPoints: d.touchPoints }));
+  };
+  const applyGeo = (id: string) => {
+    const g = GEO_NETWORKS.find(x => x.id === id);
+    if (!g) return;
+    setGeoId(g.id); setTimezone(g.timezone);
+    setNeighborhood(g.neighborhoods[0] || "");
+    setCarrier(g.carriers[0] || "");
+    setFp(prev => ({ ...prev, language: g.language }));
+  };
   const [error, setError] = useState("");
 
   const genAll = () => { const f = generateFingerprint(os); setFp(f); setUa(generateUA(os)); setResolution(RESOLUTIONS[Math.floor(Math.random() * RESOLUTIONS.length)]); setTimezone(TIMEZONES[Math.floor(Math.random() * TIMEZONES.length)]); };
@@ -296,6 +317,26 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
         </div>
         <form onSubmit={submit} className="p-6 space-y-5">
           {error && <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold"><AlertCircle size={16} />{error}</div>}
+
+          <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937] space-y-3">
+            <div className="text-xs font-black text-[#69C0FF]">?????? ?????? (??????? ????/???? ?? ???? ????)</div>
+            <input value={deviceQuery} onChange={e => setDeviceQuery(e.target.value)} placeholder="????: Windows XP, Windows 7, 10, 11, Samsung S25, iPhone 16..." className="w-full bg-[#111827] border border-[#1F2937] rounded-xl py-2 px-3 text-xs" />
+            <select onChange={e => applyDevice(e.target.value)} className={sel} defaultValue="">
+              <option value="" disabled>???? ?? {filteredDevices.length} ???? ????? ????...</option>
+              {filteredDevices.map(d => (
+                <option key={d.id} value={d.id}>[{d.category === "mobile" ? "????" : "???????"}] {d.name} ({d.resolution})</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937] space-y-3">
+            <div className="text-xs font-black text-emerald-400">?????? ???????? ???????? ????? ????? ?????????</div>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <div><label className={lbl}>?????? ????????</label><select value={geoId} onChange={e => applyGeo(e.target.value)} className={sel}>{GEO_NETWORKS.map(g => <option key={g.id} value={g.id}>{g.country} - {g.region}</option>)}</select></div>
+              <div><label className={lbl}>???? / ??????</label><select value={neighborhood} onChange={e => setNeighborhood(e.target.value)} className={sel}>{selectedGeo.neighborhoods.map(n => <option key={n} value={n}>{n}</option>)}</select></div>
+              <div><label className={lbl}>?????? / ???? ??????</label><select value={carrier} onChange={e => setCarrier(e.target.value)} className={sel}>{selectedGeo.carriers.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+            </div>
+          </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div><label className={lbl}>اسم الملف *</label><input value={name} onChange={e => setName(e.target.value)} placeholder="مثال: حساب فيسبوك الرئيسي" className="w-full bg-[#0B0F19] border border-[#1F2937] rounded-xl py-2.5 px-3 text-sm" autoFocus /></div>
