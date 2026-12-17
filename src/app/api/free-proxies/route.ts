@@ -42,8 +42,8 @@ export async function GET(req: Request) {
 
   try {
     const urls = [
-      `https://https://proxyscrape.com&protocol=${proto}&country=${code}`,
-      ...(code === "all" ? [`https://https://githubusercontent.com${proto === "socks5" ? "socks5.txt" : "http.txt"}`] : []),
+      `https://proxyscrape.com&protocol=${proto}&country=${code}`,
+      ...(code === "all" ? [`https://githubusercontent.com${proto === "socks5" ? "socks5.txt" : "http.txt"}`] : []),
     ];
 
     let allLines: string[] = [];
