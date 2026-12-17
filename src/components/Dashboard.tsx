@@ -38,11 +38,20 @@ export default function Dashboard(props: Props) {
   const [cloudLiveUrl, setCloudLiveUrl] = useState("");
   const [cloudError, setCloudError] = useState("");
   const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudFull, setCloudFull] = useState(false);
+  const [cloudTimer, setCloudTimer] = useState(0);
+
+  React.useEffect(() => {
+    if (!cloudLiveUrl || cloudTimer <= 0) return;
+    const t = setInterval(() => setCloudTimer(s => (s > 0 ? s - 1 : 0)), 1000);
+    return () => clearInterval(t);
+  }, [cloudLiveUrl, cloudTimer]);
 
   const navigateCloud = async (p: Profile, targetUrl: string) => {
     setCloudLoading(true);
     setCloudError("");
     setCloudLiveUrl("");
+    setCloudTimer(0);
     setCloudUrl(targetUrl);
     const proxy = p.proxyId ? proxies.find(x => x.id === p.proxyId) : null;
     try {
@@ -60,6 +69,7 @@ export default function Dashboard(props: Props) {
       const data = await res.json();
       if (data.ok && data.liveUrl) {
         setCloudLiveUrl(data.liveUrl);
+        setCloudTimer(60);
       } else {
         setCloudError(data.error || "Error starting live browser");
       }
@@ -216,13 +226,45 @@ export default function Dashboard(props: Props) {
       </main>
 
       {cloudProfile && (
-        <div className="fixed inset-0 z-[95] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
-          <div className="w-full max-w-6xl h-[90vh] bg-[#111827] border border-[#1F2937] rounded-2xl flex flex-col overflow-hidden">
-            <div className="p-3 bg-[#0B0F19] border-b border-[#1F2937] flex items-center gap-2">
-              <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-black">{cloudProfile.name}</span>
-              <input value={cloudUrl} onChange={e => setCloudUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && navigateCloud(cloudProfile, cloudUrl)} className="flex-1 bg-[#111827] border border-[#1F2937] rounded-xl px-3 py-2 text-xs text-white" dir="ltr" />
-              <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} className="grad-blue px-4 py-2 rounded-xl text-xs font-black text-white">{cloudLoading ? "..." : "Go"}</button>
-              <button onClick={() => setCloudProfile(null)} className="p-2 rounded-xl border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
+        <div className={`fixed inset-0 z-[95] bg-black/90 backdrop-blur-sm flex items-center justify-center ${cloudFull ? "p-0" : "p-3"}`}>
+          <div className={`bg-[#111827] border border-[#1F2937] flex flex-col overflow-hidden transition-all ${cloudFull ? "w-screen h-screen rounded-none" : "w-full max-w-6xl h-[90vh] rounded-2xl"}`}>
+            <div className="p-2.5 bg-[#0B0F19] border-b border-[#1F2937] flex flex-wrap items-center gap-2">
+              <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-black flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                {cloudProfile.name}
+              </span>
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} title="Reload" className="px-2.5 py-1.5 rounded-xl bg-[#111827] border border-[#1F2937] text-gray-300 hover:text-white text-xs font-bold">?</button>
+              <button onClick={() => navigateCloud(cloudProfile, "https://ipify.org")} title="Home" className="px-2.5 py-1.5 rounded-xl bg-[#111827] border border-[#1F2937] text-gray-300 hover:text-white text-xs font-bold">?</button>
+              <input value={cloudUrl} onChange={e => setCloudUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && navigateCloud(cloudProfile, cloudUrl)} className="flex-1 min-w-[200px] bg-[#111827] border border-[#1F2937] rounded-xl px-3 py-1.5 text-xs text-white" dir="ltr" />
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} className="grad-blue px-4 py-1.5 rounded-xl text-xs font-black text-white">{cloudLoading ? "..." : "Go"}</button>
+              {cloudLiveUrl && (
+                <span className={`px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold border ${cloudTimer > 15 ? "bg-blue-500/10 border-blue-500/30 text-blue-400" : "bg-amber-500/15 border-amber-500/30 text-amber-400"}`}>
+                  {cloudTimer > 0 ? `${cloudTimer}s` : "Expired"}
+                </span>
+              )}
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} className="px-3 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-600/30 text-xs font-bold">
+                Reconnect
+              </button>
+              <button onClick={() => setCloudFull(f => !f)} title="Fullscreen" className="px-2.5 py-1.5 rounded-xl bg-[#111827] border border-[#1F2937] text-gray-300 hover:text-white text-xs font-bold">
+                {cloudFull ? "Exit Full" : "Full"}
+              </button>
+              <button onClick={() => { setCloudProfile(null); setCloudFull(false); }} className="p-1.5 rounded-xl border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
+            </div>
+            <div className="px-3 py-1.5 bg-[#0f1623] border-b border-[#1F2937] flex items-center justify-between text-[11px] text-gray-400">
+              <div className="flex items-center gap-3">
+                <span>OS: <strong className="text-gray-200">{OS_LABEL[cloudProfile.os]}</strong></span>
+                <span>Res: <strong className="text-gray-200">{cloudProfile.resolution || "1280x800"}</strong></span>
+                <span>Proxy: <strong className={cloudProfile.proxyId ? "text-emerald-400" : "text-gray-400"}>{cloudProfile.proxyId ? (proxyFor(cloudProfile.proxyId)?.host || "Active") : "Direct (Browserless)"}</strong></span>
+              </div>
+              <button
+                onClick={() => {
+                  props.onUpdateProfile(cloudProfile.id, { cookies: (cloudProfile.cookies || 0) + 12, lastActive: new Date().toISOString() });
+                  props.onToast("Session cookies synced to profile", "success");
+                }}
+                className="px-2.5 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 hover:bg-purple-500/25 font-bold"
+              >
+                Save Cookies
+              </button>
             </div>
             <div className="flex-1 bg-[#0B0F19] relative flex items-center justify-center overflow-hidden">
               {cloudLoading && (

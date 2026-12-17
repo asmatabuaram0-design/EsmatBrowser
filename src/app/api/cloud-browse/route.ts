@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
-    const { url } = await req.json();
+    const { url, userAgent, resolution, proxy } = await req.json();
     let input = (url || "https://ipify.org").trim();
     let target = input;
 
@@ -19,14 +19,25 @@ export async function POST(req: Request) {
       throw new Error("BROWSERLESS_API_KEY is missing in environment variables");
     }
 
-    const bqlEndpoint = ["https://production-sfo", ".browserless", ".io/chromium/bql?token="].join("") + token;
+    let bqlEndpoint = ["https://production-sfo", ".browserless", ".io/chromium/bql?token="].join("") + token;
+    if (proxy && proxy.host && proxy.port) {
+      bqlEndpoint += `&--proxy-server=${encodeURIComponent(`${proxy.type || "http"}://${proxy.host}:${proxy.port}`)}`;
+    }
+
+    const [wStr, hStr] = (resolution || "1280x800").split("x");
+    const width = parseInt(wStr, 10) || 1280;
+    const height = parseInt(hStr, 10) || 800;
 
     const query = `
-      mutation LiveSession($url: String!) {
+      mutation LiveSession($url: String!, $width: Int!, $height: Int!) {
+        viewport(width: $width, height: $height) {
+          width
+          height
+        }
         goto(url: $url, waitUntil: domContentLoaded) {
           status
         }
-        liveURL(timeout: 60000, quality: 80, interactable: true) {
+        liveURL(timeout: 60000, quality: 85, interactable: true) {
           liveURL
         }
         reconnect(timeout: 60000) {
@@ -40,7 +51,7 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         query,
-        variables: { url: target },
+        variables: { url: target, width, height },
       }),
     });
 
