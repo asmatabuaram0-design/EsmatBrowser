@@ -429,6 +429,29 @@ const genAll = () => { const f = generateFingerprint(os); setFp(f); setUa(genera
 /* ---------- PROXIES ---------- */
 function ProxiesTab({ proxies, profiles, onAdd, onDelete, onCheck, onToast }: any) {
   const [host, setHost] = useState(""); const [port, setPort] = useState("8080"); const [type, setType] = useState<"HTTP" | "SOCKS5">("HTTP"); const [username, setUsername] = useState(""); const [password, setPassword] = useState(""); const [error, setError] = useState("");
+  const [fetchingFree, setFetchingFree] = useState(false);
+  const [filterCountry, setFilterCountry] = useState("");
+  const [filterProto, setFilterProto] = useState<"HTTP" | "SOCKS5">("HTTP");
+  const fetchGlobalProxies = async () => {
+    setFetchingFree(true);
+    try {
+      const q = `?type=${filterProto}${filterCountry ? "&country=" + encodeURIComponent(filterCountry) : ""}`;
+      const res = await fetch("/api/free-proxies" + q);
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.proxies) && data.proxies.length > 0) {
+        data.proxies.forEach((p: any) => {
+          onAdd({ host: p.host, port: p.port, type: filterProto, username: "", password: "" });
+        });
+        onToast(`تم جلب ${data.proxies.length} بروكسي شغال من العالم!`, "success");
+      } else {
+        onToast("لم يتم العثور على بروكسي نشط حالياً — جرّب الكل", "error");
+      }
+    } catch {
+      onToast("حدث خطأ أثناء جلب البروكسيات", "error");
+    } finally {
+      setFetchingFree(false);
+    }
+  };
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); setError("");
     if (!host.trim()) return setError("أدخل عنوان IP أو Host البروكسي");
