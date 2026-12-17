@@ -4,12 +4,12 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
-    const { url, userAgent, language, resolution, proxy, action } = await req.json();
+    const { url, userAgent, language, resolution, proxy } = await req.json();
     let input = (url || "https://ipify.org").trim();
     let target = input;
 
     if (!/^https?:\/\//i.test(input) && (!input.includes(".") || input.includes(" "))) {
-      target = ["https://www", ".duckduckgo", ".com/?q="].join("") + encodeURIComponent(input);
+      target = ["https://duckduckgo", ".com/?q="].join("") + encodeURIComponent(input);
     } else if (!/^https?:\/\//i.test(input)) {
       target = "https://" + input;
     }
@@ -30,35 +30,24 @@ export async function POST(req: Request) {
 
     const puppeteerCode = `
       export default async function ({ page, context }) {
-        const { target, userAgent, language, width, height, action } = context;
+        const { target, userAgent, language, width, height } = context;
         await page.setViewport({ width, height });
         if (userAgent) await page.setUserAgent(userAgent);
         if (language) {
           await page.setExtraHTTPHeaders({ "Accept-Language": language });
         }
-        await page.goto(target, { waitUntil: "domcontentloaded", timeout: 20000 }).catch(() => {});
-        await new Promise(r => setTimeout(r, 5000));
         
-        if (action) {
-          if (action.type === "click") {
-            await page.mouse.click(action.x, action.y);
-            await new Promise(r => setTimeout(r, 5000));
-          } else if (action.type === "type" && action.text) {
-            await page.keyboard.type(action.text, { delay: 40 });
-            if (action.enter) {
-              await page.keyboard.press("Enter");
-              await new Promise(r => setTimeout(r, 2000));
-            }
-          } else if (action.type === "scroll") {
-            await page.evaluate((dy) => window.scrollBy(0, dy), action.deltaY || 400);
-            await new Promise(r => setTimeout(r, 600));
-          }
-        }
+        const cdp = await page.createCDPSession();
+        const { liveURL } = await cdp.send("Browserless.liveURL", {
+          timeout: 60000,
+          quality: 80,
+          interactable: true,
+        });
 
-        const screenshot = await page.screenshot({ encoding: "base64", type: "jpeg", quality: 80 });
-        const finalUrl = page.url();
+        page.goto(target, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(() => {});
+
         return {
-          data: { screenshot, finalUrl, width, height },
+          data: { liveURL },
           type: "application/json"
         };
       }
@@ -69,7 +58,7 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         code: puppeteerCode,
-        context: { target, userAgent, language, width, height, action },
+        context: { target, userAgent, language, width, height },
       }),
     });
 
@@ -80,19 +69,15 @@ export async function POST(req: Request) {
 
     const raw = await res.json();
     const result = raw.data || raw;
-    if (!result.screenshot) {
-      throw new Error("No screenshot returned from Browserless");
+    if (!result.liveURL) {
+      throw new Error("Could not create live stream session");
     }
 
     return NextResponse.json({
       ok: true,
-      screenshot: result.screenshot,
-      finalUrl: result.finalUrl || target,
-      width: result.width || width,
-      height: result.height || height,
+      liveUrl: result.liveURL,
     });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e.message }, { status: 500 });
   }
 }
-
