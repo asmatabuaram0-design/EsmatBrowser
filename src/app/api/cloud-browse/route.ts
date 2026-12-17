@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     let target = input;
 
     if (!/^https?:\/\//i.test(input) && (!input.includes(".") || input.includes(" "))) {
-      target = ["https://www", ".google", ".com/search?q="].join("") + encodeURIComponent(input);
+      target = ["https://www", ".duckduckgo", ".com/?q="].join("") + encodeURIComponent(input);
     } else if (!/^https?:\/\//i.test(input)) {
       target = "https://" + input;
     }
