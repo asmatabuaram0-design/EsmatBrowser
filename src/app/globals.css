@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0B0F19;
+  --card: #111827;
+  --border: #1F2937;
+  --blue: #1890FF;
+  --blue-dark: #0050B3;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: #0B0F19;
+  color: #E5E7EB;
+  font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+  overflow-x: hidden;
+}
+::selection { background: #1890FF; color: white; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #0B0F19; }
+::-webkit-scrollbar-thumb { background: #1F2937; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #1890FF; }
+
+.font-cairo { font-family: 'Cairo', 'Tajawal', sans-serif; }
+.grad-blue { background: linear-gradient(135deg, #1890FF 0%, #0050B3 100%); }
+.grad-text { background: linear-gradient(135deg, #1890FF, #69C0FF); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.grad-border { position: relative; }
+.card-dark { background: #111827; border: 1px solid #1F2937; }
+.card-dark:hover { border-color: #1890FF55; }
+
+@keyframes float { 0%,100%{ transform: translateY(0)} 50%{ transform: translateY(-10px)} }
+@keyframes pulse-dot { 0%,100%{ opacity:1; transform:scale(1)} 50%{ opacity:.5; transform:scale(.8)} }
+@keyframes shimmer { 0%{ background-position: 200% 0 } 100%{ background-position: -200% 0 } }
+@keyframes slideUp { from{ opacity:0; transform: translateY(16px)} to{ opacity:1; transform: translateY(0)} }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes spin { to { transform: rotate(360deg)} }
+.animate-float { animation: float 5s ease-in-out infinite; }
+.animate-slideUp { animation: slideUp .5s ease both; }
+.animate-fadeIn { animation: fadeIn .3s ease both; }
+.pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+.spin { animation: spin 1s linear infinite; }
+
+input, select, textarea { outline: none; }
+input:focus, select:focus, textarea:focus { border-color: #1890FF !important; box-shadow: 0 0 0 3px #1890FF22; }
+select option { background: #111827; color: #E5E7EB; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
