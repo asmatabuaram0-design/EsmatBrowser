@@ -3,11 +3,30 @@ import net from "node:net";
 
 export const runtime = "nodejs";
 
+const COUNTRY_CODES: Record<string, string> = {
+  "united states": "US",
+  "germany": "DE",
+  "united kingdom": "GB",
+  "france": "FR",
+  "netherlands": "NL",
+  "singapore": "SG",
+  "brazil": "BR",
+  "turkey": "TR",
+  "saudi arabia": "SA",
+  "united arab emirates": "AE",
+  "egypt": "EG",
+  "jordan": "JO",
+  "canada": "CA",
+  "russia": "RU",
+  "japan": "JP",
+  "india": "IN",
+};
+
 function testPort(host: string, port: number): Promise<number> {
   return new Promise((resolve) => {
     const start = Date.now();
     const s = new net.Socket();
-    s.setTimeout(2200);
+    s.setTimeout(3000);
     s.once("connect", () => { s.destroy(); resolve(Date.now() - start); });
     s.once("error", () => { s.destroy(); resolve(-1); });
     s.once("timeout", () => { s.destroy(); resolve(-1); });
@@ -15,58 +34,39 @@ function testPort(host: string, port: number): Promise<number> {
   });
 }
 
-const HTTP_SOURCES = [
-  "https://https://proxyscrape.comhttp",
-  "https://https://githubusercontent.comTheSpeedX/PROXY-List/master/http.txt",
-  "https://https://githubusercontent.commonosans/proxy-list/main/proxies/http.txt",
-  "https://https://githubusercontent.comclarketm/proxy-list/master/proxy-list-raw.txt",
-  "https://https://githubusercontent.comShiftyTR/Proxy-List/master/http.txt",
-  "https://https://githubusercontent.commmpx12/proxy-list/master/http.txt",
-  "https://https://githubusercontent.comroosterkid/openproxylist/main/HTTPS_RAW.txt",
-  "https://https://githubusercontent.comZaeem20/FREE_PROXIES_LIST/master/http.txt",
-];
-
-const SOCKS5_SOURCES = [
-  "https://https://proxyscrape.comsocks5",
-  "https://https://githubusercontent.comTheSpeedX/PROXY-List/master/socks5.txt",
-  "https://https://githubusercontent.commonosans/proxy-list/main/proxies/socks5.txt",
-  "https://https://githubusercontent.comhookzof/socks5_list/master/proxy.txt",
-  "https://https://githubusercontent.comShiftyTR/Proxy-List/master/socks5.txt",
-  "https://https://githubusercontent.commmpx12/proxy-list/master/socks5.txt",
-];
-
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const targetCountry = (searchParams.get("country") || "").toLowerCase();
-  const proto = (searchParams.get("type") || "HTTP").toUpperCase();
+  const proto = (searchParams.get("type") || "HTTP").toLowerCase();
+  const code = COUNTRY_CODES[targetCountry] || "all";
 
   try {
-    const sources = proto === "SOCKS5" ? SOCKS5_SOURCES : HTTP_SOURCES;
+    const urls = [
+      `https://https://proxyscrape.com&protocol=${proto}&country=${code}`,
+      ...(code === "all" ? [`https://https://githubusercontent.com${proto === "socks5" ? "socks5.txt" : "http.txt"}`] : []),
+    ];
+
     let allLines: string[] = [];
-    await Promise.all(sources.map(async (url) => {
+    for (const u of urls) {
       try {
-        const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(4500) });
+        const res = await fetch(u, { cache: "no-store", signal: AbortSignal.timeout(5000) });
         if (res.ok) allLines.push(...(await res.text()).split(/\r?\n/));
       } catch {}
-    }));
+    }
 
     const unique = Array.from(new Set(allLines.map(l => l.trim()).filter(l => /^\d+\.\d+\.\d+\.\d+:\d+$/.test(l))));
     const sample = unique.sort(() => 0.5 - Math.random()).slice(0, 100);
+
     const checked = await Promise.all(sample.map(async (line) => {
       const [host, p] = line.split(":");
       const port = Number(p);
       const ping = await testPort(host, port);
       if (ping < 0) return null;
-      let country = "Unknown", city = "";
-      try {
-        const g = await fetch("http://https://ip-api.com" + host + "?fields=country,city", { signal: AbortSignal.timeout(2000) });
-        if (g.ok) { const j = await g.json(); country = j.country || "Unknown"; city = j.city || ""; }
-      } catch {}
-      if (targetCountry && !country.toLowerCase().includes(targetCountry)) return null;
-      return { host, port, type: proto, ping, country, city };
+      return { host, port, type: proto.toUpperCase(), ping, country: code === "all" ? "Global" : code };
     }));
 
-    return NextResponse.json({ ok: true, proxies: checked.filter(Boolean).slice(0, 25), totalPool: unique.length });
+    const working = checked.filter(Boolean).sort((a: any, b: any) => a.ping - b.ping).slice(0, 20);
+    return NextResponse.json({ ok: true, proxies: working, totalPool: unique.length });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e.message, proxies: [] }, { status: 500 });
   }
