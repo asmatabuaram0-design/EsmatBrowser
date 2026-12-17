@@ -73,7 +73,7 @@ export async function GET(req: Request) {
       let country = "Unknown";
       let city = "";
       try {
-        const g = await fetch("http://ip-" + "https://api.com" + host + "?fields=country,city", { signal: AbortSignal.timeout(2000) });
+        const g = await fetch("http://ip-api.com" + host + "?fields=country,city", { signal: AbortSignal.timeout(2000) });
         if (g.ok) {
           const j = await g.json();
           country = j.country || "Unknown";
