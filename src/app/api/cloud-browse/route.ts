@@ -5,8 +5,15 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   try {
     const { url, userAgent, language } = await req.json();
-    let target = (url || "https://ipify.org").trim();
-    if (!/^https?:\/\//i.test(target)) target = "https://" + target;
+    let input = (url || "https://ipify.org").trim();
+    let target = input;
+
+    // إذا كتب المستخدم كلمات بحث وليست رابطاً، حوّلها إلى بحث DuckDuckGo HTML
+    if (!/^https?:\/\//i.test(input) && (!input.includes(".") || input.includes(" "))) {
+      target = "https://duckduckgo.com" + encodeURIComponent(input);
+    } else if (!/^https?:\/\//i.test(input)) {
+      target = "https://" + input;
+    }
 
     const res = await fetch(target, {
       headers: {
@@ -22,7 +29,7 @@ export async function POST(req: Request) {
 
     const html = contentType.includes("text/html")
       ? text.replace(/<head>/i, `<head><base href="${origin}/">`)
-      : `<pre style="background:#0B0F19;color:#10B981;padding:24px;font-family:monospace;font-size:15px;">${text}</pre>`;
+      : `<pre style="background:#0B0F19;color:#10B981;padding:24px;font-family:monospace;font-size:16px;">${text}</pre>`;
 
     return NextResponse.json({ ok: true, html, finalUrl: res.url });
   } catch (e: any) {
