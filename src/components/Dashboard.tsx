@@ -91,8 +91,12 @@ export default function Dashboard(props: Props) {
       });
       const result: { ok: boolean; error?: string; browser?: string; mode?: string } = await response.json();
       if (!response.ok || !result.ok) {
-        throw new Error(result.error || "تعذر تنفيذ إجراء المتصفح");
-      }
+          throw new Error(result.error || "تعذر تنفيذ إجراء المتصفح");
+        }
+        if (action === "start" && result.mode === "cloud") {
+          setCloudProfile(profile);
+          loadCloudPage(profile, "https://ipinfo.io");
+        }
 
       props.onUpdateProfile(profile.id, {
         status: action === "start" ? "running" : "stopped",
