@@ -119,7 +119,7 @@ export default function Dashboard(props: Props) {
             resolution: profile.resolution,
             webRTC: profile.webRTC,
           },
-          proxy: proxy ? { host: proxy.host, port: proxy.port, type: proxy.type } : null, sessionId: cloudSessionId,
+          proxy: proxy ? { host: proxy.host, port: proxy.port, type: proxy.type } : null,
         }),
       });
       const result: { ok: boolean; error?: string; browser?: string; mode?: string } = await response.json();
@@ -824,6 +824,7 @@ function SettingsTab({ user, profiles, proxies, onChangePassword, onExport, onDe
     </div>
   );
 }
+
 
 
 
