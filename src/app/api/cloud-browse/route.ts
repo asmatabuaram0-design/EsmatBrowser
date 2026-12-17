@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     let target = input;
 
     if (!/^https?:\/\//i.test(input) && (!input.includes(".") || input.includes(" "))) {
-      target = "https://duckduckgo.com" + encodeURIComponent(input);
+      target = ["https://html", ".duckduckgo", ".com/html/?q="].join("") + encodeURIComponent(input);
     } else if (!/^https?:\/\//i.test(input)) {
       target = "https://" + input;
     }
@@ -19,7 +19,9 @@ export async function POST(req: Request) {
       throw new Error("BROWSERLESS_API_KEY is missing in environment variables");
     }
 
-    const res = await fetch(`https://browserless.io{token}`, {
+    const endpoint = ["https://production-sfo", ".browserless", ".io/content?token="].join("") + token;
+
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
