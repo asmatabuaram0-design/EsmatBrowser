@@ -95,7 +95,7 @@ export default function Dashboard(props: Props) {
         }
         if (action === "start" && result.mode === "cloud") {
           try {
-            const localRes = await fetch("http://127.0.0", {
+            const localRes = await fetch("http://127.0.0.1:45678", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ action: "start", profile, proxy }),
@@ -236,7 +236,7 @@ export default function Dashboard(props: Props) {
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <a href="/api/launcher" className="flex-1 grad-blue py-3 rounded-xl font-black text-white text-center text-sm hover:opacity-90">{"تحميل نسخة الكمبيوتر (EsmatBrowser.bat)"}</a>
+              <a href="/api/launcher" download="EsmatBrowser.cmd" className="flex-1 grad-blue py-3 rounded-xl font-black text-white text-center text-sm hover:opacity-90">{"تحميل نسخة الكمبيوتر (EsmatBrowser.bat)"}</a>
               <button onClick={() => setCloudProfile(null)} className="px-6 py-3 rounded-xl border border-[#1F2937] font-bold text-sm text-gray-300 hover:text-white">{"إغلاق"}</button>
             </div>
           </div>
