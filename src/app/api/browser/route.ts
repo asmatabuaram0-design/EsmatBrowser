@@ -27,10 +27,12 @@ function findBrowserExecutable(): string | null {
 }
 
 function parseResolution(value: unknown): [number, number] {
-  if (typeof value !== "string") return;
-  const match = /^(\d{3,4})x(\d{3,4})$/.exec(value);
-  if (!match) return;
-  return [Number(match[1]), Number(match[2])];
+  if (typeof value !== "string") return [1280, 800];
+  const parts = value.split("x");
+  if (parts.length !== 2) return [1280, 800];
+  const w = Number(parts[0]);
+  const h = Number(parts[1]);
+  return w >= 320 && h >= 480 ? [w, h] : [1280, 800];
 }
 
 export async function POST(request: Request) {

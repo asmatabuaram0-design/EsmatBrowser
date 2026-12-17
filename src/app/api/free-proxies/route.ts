@@ -16,28 +16,23 @@ function testPort(host: string, port: number): Promise<number> {
 }
 
 const HTTP_SOURCES = [
-  "https://api.https://proxyscrape.comhttp",
-  "https://raw.https://githubusercontent.comTheSpeedX/PROXY-List/master/http.txt",
-  "https://raw.https://githubusercontent.commonosans/proxy-list/main/proxies/http.txt",
-  "https://raw.https://githubusercontent.comclarketm/proxy-list/master/proxy-list-raw.txt",
-  "https://raw.https://githubusercontent.comShiftyTR/Proxy-List/master/http.txt",
-  "https://raw.https://githubusercontent.comjetkai/proxy-list/main/online-proxies/txt/proxies-http.txt",
-  "https://raw.https://githubusercontent.commmpx12/proxy-list/master/http.txt",
-  "https://raw.https://githubusercontent.comroosterkid/openproxylist/main/HTTPS_RAW.txt",
-  "https://raw.https://githubusercontent.comMuRongPIG/Proxy-Master/main/http.txt",
-  "https://raw.https://githubusercontent.comZaeem20/FREE_PROXIES_LIST/master/http.txt",
-  "https://raw.https://githubusercontent.comvakhov/fresh-proxy-list/master/http.txt",
-  "https://raw.https://githubusercontent.comofficialputuid/KangProxy/KangProxy/http/http.txt"
+  "https://https://proxyscrape.comhttp",
+  "https://https://githubusercontent.comTheSpeedX/PROXY-List/master/http.txt",
+  "https://https://githubusercontent.commonosans/proxy-list/main/proxies/http.txt",
+  "https://https://githubusercontent.comclarketm/proxy-list/master/proxy-list-raw.txt",
+  "https://https://githubusercontent.comShiftyTR/Proxy-List/master/http.txt",
+  "https://https://githubusercontent.commmpx12/proxy-list/master/http.txt",
+  "https://https://githubusercontent.comroosterkid/openproxylist/main/HTTPS_RAW.txt",
+  "https://https://githubusercontent.comZaeem20/FREE_PROXIES_LIST/master/http.txt",
 ];
+
 const SOCKS5_SOURCES = [
-  "https://api.https://proxyscrape.comsocks5",
-  "https://raw.https://githubusercontent.comTheSpeedX/PROXY-List/master/socks5.txt",
-  "https://raw.https://githubusercontent.commonosans/proxy-list/main/proxies/socks5.txt",
-  "https://raw.https://githubusercontent.comhookzof/socks5_list/master/proxy.txt",
-  "https://raw.https://githubusercontent.comShiftyTR/Proxy-List/master/socks5.txt",
-  "https://raw.https://githubusercontent.comjetkai/proxy-list/main/online-proxies/txt/proxies-socks5.txt",
-  "https://raw.https://githubusercontent.commmpx12/proxy-list/master/socks5.txt",
-  "https://raw.https://githubusercontent.comroosterkid/openproxylist/main/SOCKS5_RAW.txt"
+  "https://https://proxyscrape.comsocks5",
+  "https://https://githubusercontent.comTheSpeedX/PROXY-List/master/socks5.txt",
+  "https://https://githubusercontent.commonosans/proxy-list/main/proxies/socks5.txt",
+  "https://https://githubusercontent.comhookzof/socks5_list/master/proxy.txt",
+  "https://https://githubusercontent.comShiftyTR/Proxy-List/master/socks5.txt",
+  "https://https://githubusercontent.commmpx12/proxy-list/master/socks5.txt",
 ];
 
 export async function GET(req: Request) {
@@ -48,45 +43,30 @@ export async function GET(req: Request) {
   try {
     const sources = proto === "SOCKS5" ? SOCKS5_SOURCES : HTTP_SOURCES;
     let allLines: string[] = [];
-
     await Promise.all(sources.map(async (url) => {
       try {
         const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(4500) });
-        if (res.ok) {
-          const text = await res.text();
-          allLines.push(...text.split(/\r?\n/));
-        }
+        if (res.ok) allLines.push(...(await res.text()).split(/\r?\n/));
       } catch {}
     }));
 
-    const unique = Array.from(new Set(
-      allLines.map(l => l.trim()).filter(l => /^\d+\.\d+\.\d+\.\d+:\d+$/.test(l))
-    ));
-
-    const sample = unique.sort(() => 0.5 - Math.random()).slice(0, 120);
+    const unique = Array.from(new Set(allLines.map(l => l.trim()).filter(l => /^\d+\.\d+\.\d+\.\d+:\d+$/.test(l))));
+    const sample = unique.sort(() => 0.5 - Math.random()).slice(0, 100);
     const checked = await Promise.all(sample.map(async (line) => {
       const [host, p] = line.split(":");
       const port = Number(p);
       const ping = await testPort(host, port);
       if (ping < 0) return null;
-
-      let country = "Unknown";
-      let city = "";
+      let country = "Unknown", city = "";
       try {
-        const g = await fetch("http://ip-api.com" + host + "?fields=country,city", { signal: AbortSignal.timeout(2000) });
-        if (g.ok) {
-          const j = await g.json();
-          country = j.country || "Unknown";
-          city = j.city || "";
-        }
+        const g = await fetch("http://https://ip-api.com" + host + "?fields=country,city", { signal: AbortSignal.timeout(2000) });
+        if (g.ok) { const j = await g.json(); country = j.country || "Unknown"; city = j.city || ""; }
       } catch {}
-
       if (targetCountry && !country.toLowerCase().includes(targetCountry)) return null;
       return { host, port, type: proto, ping, country, city };
     }));
 
-    const working = checked.filter(Boolean).slice(0, 30);
-    return NextResponse.json({ ok: true, proxies: working, totalPool: unique.length });
+    return NextResponse.json({ ok: true, proxies: checked.filter(Boolean).slice(0, 25), totalPool: unique.length });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e.message, proxies: [] }, { status: 500 });
   }

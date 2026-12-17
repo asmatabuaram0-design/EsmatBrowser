@@ -311,7 +311,7 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
         });
         onToast(`تم جلب ${data.proxies.length} بروكسي شغال من العالم!`, "success");
       } else {
-        onToast("لم يتم العثور على بروكسي نشط حالياً لهذه الدولة — جرّب الكل", "error");
+        onToast("لم يتم العثور على بروكسي نشط حالياً — جرّب الكل", "error");
       }
     } catch {
       onToast("حدث خطأ أثناء جلب البروكسيات", "error");
@@ -319,8 +319,7 @@ function ProfileModal({ editing, proxies, onClose, onSave }: any) {
       setFetchingFree(false);
     }
   };
-
-  const genAll = () => { const f = generateFingerprint(os); setFp(f); setUa(generateUA(os)); setResolution(RESOLUTIONS[Math.floor(Math.random() * RESOLUTIONS.length)]); setTimezone(TIMEZONES[Math.floor(Math.random() * TIMEZONES.length)]); };
+const genAll = () => { const f = generateFingerprint(os); setFp(f); setUa(generateUA(os)); setResolution(RESOLUTIONS[Math.floor(Math.random() * RESOLUTIONS.length)]); setTimezone(TIMEZONES[Math.floor(Math.random() * TIMEZONES.length)]); };
   const changeOs = (v: OSId) => { setOs(v); setUa(generateUA(v)); setFp(generateFingerprint(v)); };
 
   const submit = (e: React.FormEvent) => {
