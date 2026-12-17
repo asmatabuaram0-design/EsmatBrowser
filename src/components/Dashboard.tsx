@@ -34,11 +34,11 @@ export default function Dashboard(props: Props) {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
   const [cloudProfile, setCloudProfile] = useState<Profile | null>(null);
-  const [cloudUrl, setCloudUrl] = useState("https://ipinfo.io");
+  const [cloudUrl, setCloudUrl] = useState("https://ipify.org");
   const [cloudHtml, setCloudHtml] = useState("");
   const [cloudLoading, setCloudLoading] = useState(false);
 
-  const loadCloudPage = async (p: Profile, targetUrl: string) => {
+  const navigateCloud = async (p: Profile, targetUrl: string) => {
     setCloudLoading(true);
     setCloudUrl(targetUrl);
     try {
@@ -48,10 +48,9 @@ export default function Dashboard(props: Props) {
         body: JSON.stringify({ url: targetUrl, userAgent: p.userAgent, language: p.fingerprint?.language }),
       });
       const data = await res.json();
-      if (data.ok) setCloudHtml(data.html);
-      else setCloudHtml(`<div style="color:white;padding:30px;font-family:sans-serif">???? ????? ??????: ${data.error}</div>`);
+      setCloudHtml(data.ok ? data.html : `<div style="color:#f87171;padding:24px;font-family:sans-serif">${data.error}</div>`);
     } catch {
-      setCloudHtml('<div style="color:white;padding:30px;font-family:sans-serif">??? ??? ?? ??????? ???????</div>');
+      setCloudHtml('<div style="color:#f87171;padding:24px;font-family:sans-serif">Error loading page</div>');
     } finally {
       setCloudLoading(false);
     }
