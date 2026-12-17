@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const width = parseInt(wStr, 10) || 1280;
     const height = parseInt(hStr, 10) || 800;
 
-    let endpoint = ["https://production-sfo", ".browserless", ".io/function?token="].join("") + token;
+    let endpoint = ["https://production-sfo", ".browserless", ".io/function?stealth=true&token="].join("") + token;
     if (proxy && proxy.host && proxy.port) {
       endpoint += `&--proxy-server=${encodeURIComponent(`${proxy.type || "http"}://${proxy.host}:${proxy.port}`)}`;
     }
@@ -37,12 +37,12 @@ export async function POST(req: Request) {
           await page.setExtraHTTPHeaders({ "Accept-Language": language });
         }
         await page.goto(target, { waitUntil: "domcontentloaded", timeout: 20000 }).catch(() => {});
-        await new Promise(r => setTimeout(r, 1500));
+        await new Promise(r => setTimeout(r, 5000));
         
         if (action) {
           if (action.type === "click") {
             await page.mouse.click(action.x, action.y);
-            await new Promise(r => setTimeout(r, 1500));
+            await new Promise(r => setTimeout(r, 5000));
           } else if (action.type === "type" && action.text) {
             await page.keyboard.type(action.text, { delay: 40 });
             if (action.enter) {
@@ -95,3 +95,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: e.message }, { status: 500 });
   }
 }
+
