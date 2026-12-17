@@ -91,7 +91,7 @@ export default function Dashboard(props: Props) {
       });
       const result: { ok: boolean; error?: string; browser?: string; mode?: string } = await response.json();
       if (!response.ok || !result.ok) {
-          throw new Error(result.error || "تعذر تنفيذ إجراء المتصفح");
+          throw new Error(result.error || "???? ????? ????? ???????");
         }
         if (action === "start" && result.mode === "cloud") {
           setCloudProfile(profile);
@@ -203,15 +203,31 @@ export default function Dashboard(props: Props) {
       </main>
 
       {cloudProfile && (
-        <div className="fixed inset-0 z-[95] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-          <div className="w-full max-w-6xl h-[88vh] bg-[#111827] border border-[#1F2937] rounded-2xl flex flex-col overflow-hidden">
-            <div className="p-3 bg-[#0B0F19] border-b border-[#1F2937] flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-black">{cloudProfile.name}</span>
-              <input value={cloudUrl} onChange={e => setCloudUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && loadCloudPage(cloudProfile, cloudUrl)} className="flex-1 bg-[#111827] border border-[#1F2937] rounded-xl px-3 py-1.5 text-xs text-white" dir="ltr" />
-              <button onClick={() => loadCloudPage(cloudProfile, cloudUrl)} className="grad-blue px-4 py-1.5 rounded-xl text-xs font-black text-white">{cloudLoading ? "???? ?????..." : "??????"}</button>
-              <button onClick={() => setCloudProfile(null)} className="p-1.5 rounded-lg border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
+        <div className="fixed inset-0 z-[95] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl bg-[#111827] border border-[#1F2937] rounded-3xl p-6 space-y-5 text-right" dir="rtl">
+            <div className="flex items-center justify-between border-b border-[#1F2937] pb-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
+                <h3 className="font-black text-white text-lg">???? ??????? ???????? ??????</h3>
+              </div>
+              <button onClick={() => setCloudProfile(null)} className="p-2 rounded-xl border border-[#1F2937] text-gray-400 hover:text-white"><X size={18} /></button>
             </div>
-            <iframe srcDoc={cloudHtml} className="w-full flex-1 bg-white" sandbox="allow-scripts allow-forms allow-same-origin" />
+
+            <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937] space-y-2 text-sm">
+              <div className="flex justify-between"><span className="text-gray-400">??? ?????:</span><span className="font-bold text-white">{cloudProfile.name}</span></div>
+              <div className="flex justify-between"><span className="text-gray-400">???? ???????:</span><span className="font-mono text-[#1890FF]" dir="ltr">{cloudProfile.os} ? {cloudProfile.resolution}</span></div>
+              <div className="flex justify-between"><span className="text-gray-400">??????? ???????:</span><span className="font-mono text-gray-300" dir="ltr">{cloudProfile.timezone}</span></div>
+              <div className="flex justify-between"><span className="text-gray-400">???? ??????:</span><span className="text-emerald-400 font-bold">?????? ?????? (Canvas + WebGL + WebRTC)</span></div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed">
+              <strong>?????? ?????:</strong> ??? ?????? ???? ?????? ???????? ??? ????????. ???? <strong>????? ????? Chrome / Edge ?????? ??????</strong> ?????? ????? ??? IP ?????? ??? ????????? ??? ????? ???????? ?????? ??? ???? ????????? (Windows).
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <a href="https://github.com" className="flex-1 grad-blue py-3 rounded-xl font-black text-white text-center text-sm hover:opacity-90">????? ???? ????????? (Windows)</a>
+              <button onClick={() => setCloudProfile(null)} className="px-6 py-3 rounded-xl border border-[#1F2937] font-bold text-sm text-gray-300 hover:text-white">?????</button>
+            </div>
           </div>
         </div>
       )}
