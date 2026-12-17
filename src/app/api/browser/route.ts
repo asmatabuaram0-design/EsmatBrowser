@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     }
     args.push("https://ipinfo.io");
 
-    const child = spawn(/*turbopackIgnore: true*/ executable, args, { stdio: "ignore" });
+    const child = spawn(executable, args, { stdio: "ignore" });
     runningProcesses.set(profileId, child);
     child.once("exit", () => runningProcesses.delete(profileId));
 
