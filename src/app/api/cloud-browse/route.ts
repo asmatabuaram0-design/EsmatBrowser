@@ -4,7 +4,22 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
-    const { url, userAgent, resolution, proxy } = await req.json();
+    const { url, resolution, proxy, action, sessionId } = await req.json();
+    const token = process.env.BROWSERLESS_API_KEY;
+    if (!token) {
+      throw new Error("BROWSERLESS_API_KEY is missing in environment variables");
+    }
+
+    // إغلاق الجلسة السابقة فوراً لتحرير الحد الأقصى في الخطة المجانية
+    if (sessionId) {
+      const killUrl = ["https://production-sfo", ".browserless", ".io/kill/"].join("") + `${sessionId}?token=${token}`;
+      await fetch(killUrl, { method: "GET" }).catch(() => {});
+    }
+
+    if (action === "stop") {
+      return NextResponse.json({ ok: true });
+    }
+
     let input = (url || "https://ipify.org").trim();
     let target = input;
 
@@ -12,11 +27,6 @@ export async function POST(req: Request) {
       target = ["https://duckduckgo", ".com/?q="].join("") + encodeURIComponent(input);
     } else if (!/^https?:\/\//i.test(input)) {
       target = "https://" + input;
-    }
-
-    const token = process.env.BROWSERLESS_API_KEY;
-    if (!token) {
-      throw new Error("BROWSERLESS_API_KEY is missing in environment variables");
     }
 
     let bqlEndpoint = ["https://production-sfo", ".browserless", ".io/chromium/bql?token="].join("") + token;
@@ -66,12 +76,16 @@ export async function POST(req: Request) {
       throw new Error("No liveURL returned from BrowserQL");
     }
 
+    // استخراج معرف الجلسة من الرابط لإمكانية إغلاقها لاحقاً
+    const match = liveUrl.match(/\/sessions\/([^/?]+)/);
+    const newSessionId = match ? match[1] : "";
+
     return NextResponse.json({
       ok: true,
       liveUrl,
+      sessionId: newSessionId,
     });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e.message }, { status: 500 });
   }
 }
-
