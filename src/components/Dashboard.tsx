@@ -89,7 +89,7 @@ export default function Dashboard(props: Props) {
           proxy: proxy ? { host: proxy.host, port: proxy.port, type: proxy.type } : null,
         }),
       });
-      const result: { ok: boolean; error?: string; browser?: string } = await response.json();
+      const result: { ok: boolean; error?: string; browser?: string; mode?: string } = await response.json();
       if (!response.ok || !result.ok) {
         throw new Error(result.error || "تعذر تنفيذ إجراء المتصفح");
       }
