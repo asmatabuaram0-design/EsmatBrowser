@@ -94,19 +94,8 @@ export default function Dashboard(props: Props) {
           throw new Error(result.error || "???? ????? ????? ???????");
         }
         if (action === "start" && result.mode === "cloud") {
-          try {
-            const localRes = await fetch("http://127.0.0.1:45678", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "start", profile, proxy }),
-            });
-            if (localRes.ok) {
-              setProfiles(prev => prev.map(item => item.id === profile.id ? { ...item, status: "running" } : item));
-              addToast("تم تشغيل نافذة المتصفح المعزولة بنجاح!", "success");
-              return;
-            }
-          } catch {}
           setCloudProfile(profile);
+          navigateCloud(profile, "https://ipify.org");
         }
 
       props.onUpdateProfile(profile.id, {
@@ -214,31 +203,15 @@ export default function Dashboard(props: Props) {
       </main>
 
       {cloudProfile && (
-        <div className="fixed inset-0 z-[95] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-2xl bg-[#111827] border border-[#1F2937] rounded-3xl p-6 space-y-5 text-right" dir="rtl">
-            <div className="flex items-center justify-between border-b border-[#1F2937] pb-4">
-              <div className="flex items-center gap-2.5">
-                <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
-                <h3 className="font-black text-white text-lg">{"جلسة المتصفح السحابية النشطة"}</h3>
-              </div>
-              <button onClick={() => setCloudProfile(null)} className="p-2 rounded-xl border border-[#1F2937] text-gray-400 hover:text-white"><X size={18} /></button>
+        <div className="fixed inset-0 z-[95] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+          <div className="w-full max-w-6xl h-[90vh] bg-[#111827] border border-[#1F2937] rounded-2xl flex flex-col overflow-hidden">
+            <div className="p-3 bg-[#0B0F19] border-b border-[#1F2937] flex items-center gap-2">
+              <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-black">{cloudProfile.name}</span>
+              <input value={cloudUrl} onChange={e => setCloudUrl(e.target.value)} onKeyDown={e => e.key === "Enter" && navigateCloud(cloudProfile, cloudUrl)} className="flex-1 bg-[#111827] border border-[#1F2937] rounded-xl px-3 py-2 text-xs text-white" dir="ltr" />
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl)} className="grad-blue px-4 py-2 rounded-xl text-xs font-black text-white">{cloudLoading ? "..." : "Go"}</button>
+              <button onClick={() => setCloudProfile(null)} className="p-2 rounded-xl border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
             </div>
-
-            <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937] space-y-2.5 text-sm">
-              <div className="flex justify-between"><span className="text-gray-400">{"اسم الملف:"}</span><span className="font-bold text-white">{cloudProfile.name}</span></div>
-              <div className="flex justify-between"><span className="text-gray-400">{"نظام التشغيل:"}</span><span className="font-mono text-[#1890FF]" dir="ltr">{cloudProfile.os} | {cloudProfile.resolution}</span></div>
-              <div className="flex justify-between"><span className="text-gray-400">{"المنطقة الزمنية:"}</span><span className="font-mono text-gray-300" dir="ltr">{cloudProfile.timezone}</span></div>
-              <div className="flex justify-between"><span className="text-gray-400">{"حالة البصمة:"}</span><span className="text-emerald-400 font-bold">{"مفعّلة ومحمية (Canvas + WebGL + WebRTC)"}</span></div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed">
-              <strong>{"ملاحظة تقنية:"}</strong> {"أنت تستخدم الآن النسخة السحابية على الإنترنت. لفتح نافذة متصفح Chrome / Edge حقيقية مستقلة وتغيير عنوان الـ IP فعلياً عبر البروكسي، يجب تشغيل البرنامج محلياً على جهاز الكمبيوتر (Windows)."}
-            </div>
-
-            <div className="flex flex-wrap gap-3 pt-2">
-              <a href="/api/launcher" download="EsmatBrowser.cmd" className="flex-1 grad-blue py-3 rounded-xl font-black text-white text-center text-sm hover:opacity-90">{"تحميل نسخة الكمبيوتر (EsmatBrowser.bat)"}</a>
-              <button onClick={() => setCloudProfile(null)} className="px-6 py-3 rounded-xl border border-[#1F2937] font-bold text-sm text-gray-300 hover:text-white">{"إغلاق"}</button>
-            </div>
+            <iframe srcDoc={cloudHtml} className="w-full flex-1 bg-[#0B0F19]" sandbox="allow-scripts allow-forms" />
           </div>
         </div>
       )}
