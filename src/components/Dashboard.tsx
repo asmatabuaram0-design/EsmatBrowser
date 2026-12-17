@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState, useEffect, useMemo } from "react";
 import { LayoutDashboard, Globe, Bot, Download, LogOut, Plus, Play, Square, Pencil, Trash2, Search, X, RefreshCw, Shield, Zap, Fingerprint, Monitor, Clock, Cookie, Settings, User as UserIcon, Database, CheckCircle2, AlertCircle, Home, Wifi, Server, KeyRound, Save, Cpu, Activity, Gift } from "lucide-react";
 import OctopusLogo from "./OctopusLogo";
@@ -237,10 +237,10 @@ export default function Dashboard(props: Props) {
               <button onClick={() => setCloudProfile(null)} className="p-2 rounded-xl border border-[#1F2937] text-red-400 hover:bg-red-500/10"><X size={16} /></button>
             </div>
             <div className="p-2 bg-[#111827] border-b border-[#1F2937] flex items-center gap-2 text-xs">
-              <input value={cloudTypeText} onChange={e => setCloudTypeText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && cloudTypeText) { navigateCloud(cloudProfile, cloudUrl, { type: "type", text: cloudTypeText, enter: true }); setCloudTypeText(""); } }} placeholder="???? ???? ??????? ?????? ????? Enter..." className="flex-1 bg-[#0B0F19] border border-[#1F2937] rounded-lg px-3 py-1.5 text-white" />
-              <button onClick={() => { if (cloudTypeText) { navigateCloud(cloudProfile, cloudUrl, { type: "type", text: cloudTypeText, enter: true }); setCloudTypeText(""); } }} className="px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 font-bold">????? ??</button>
-              <button onClick={() => navigateCloud(cloudProfile, cloudUrl, { type: "scroll", deltaY: -450 })} className="px-2.5 py-1.5 rounded-lg bg-[#0B0F19] border border-[#1F2937] text-gray-300 hover:text-white">? ????</button>
-              <button onClick={() => navigateCloud(cloudProfile, cloudUrl, { type: "scroll", deltaY: 450 })} className="px-2.5 py-1.5 rounded-lg bg-[#0B0F19] border border-[#1F2937] text-gray-300 hover:text-white">? ????</button>
+              <input value={cloudTypeText} onChange={e => setCloudTypeText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && cloudTypeText) { navigateCloud(cloudProfile, cloudUrl, { type: "type", text: cloudTypeText, enter: true }); setCloudTypeText(""); } }} placeholder="Type text and press Enter..." className="flex-1 bg-[#0B0F19] border border-[#1F2937] rounded-lg px-3 py-1.5 text-white" />
+              <button onClick={() => { if (cloudTypeText) { navigateCloud(cloudProfile, cloudUrl, { type: "type", text: cloudTypeText, enter: true }); setCloudTypeText(""); } }} className="px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 font-bold">Send</button>
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl, { type: "scroll", deltaY: -450 })} className="px-2.5 py-1.5 rounded-lg bg-[#0B0F19] border border-[#1F2937] text-gray-300 hover:text-white">Up</button>
+              <button onClick={() => navigateCloud(cloudProfile, cloudUrl, { type: "scroll", deltaY: 450 })} className="px-2.5 py-1.5 rounded-lg bg-[#0B0F19] border border-[#1F2937] text-gray-300 hover:text-white">Down</button>
             </div>
             <div className="flex-1 bg-[#0B0F19] overflow-auto flex items-center justify-center relative">
               {cloudLoading && (
@@ -786,3 +786,4 @@ function SettingsTab({ user, profiles, proxies, onChangePassword, onExport, onDe
     </div>
   );
 }
+
