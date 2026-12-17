@@ -208,25 +208,25 @@ export default function Dashboard(props: Props) {
             <div className="flex items-center justify-between border-b border-[#1F2937] pb-4">
               <div className="flex items-center gap-2.5">
                 <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
-                <h3 className="font-black text-white text-lg">???? ??????? ???????? ??????</h3>
+                <h3 className="font-black text-white text-lg">{"جلسة المتصفح السحابية النشطة"}</h3>
               </div>
               <button onClick={() => setCloudProfile(null)} className="p-2 rounded-xl border border-[#1F2937] text-gray-400 hover:text-white"><X size={18} /></button>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937] space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-gray-400">??? ?????:</span><span className="font-bold text-white">{cloudProfile.name}</span></div>
-              <div className="flex justify-between"><span className="text-gray-400">???? ???????:</span><span className="font-mono text-[#1890FF]" dir="ltr">{cloudProfile.os} ? {cloudProfile.resolution}</span></div>
-              <div className="flex justify-between"><span className="text-gray-400">??????? ???????:</span><span className="font-mono text-gray-300" dir="ltr">{cloudProfile.timezone}</span></div>
-              <div className="flex justify-between"><span className="text-gray-400">???? ??????:</span><span className="text-emerald-400 font-bold">?????? ?????? (Canvas + WebGL + WebRTC)</span></div>
+            <div className="p-4 rounded-2xl bg-[#0B0F19] border border-[#1F2937] space-y-2.5 text-sm">
+              <div className="flex justify-between"><span className="text-gray-400">{"اسم الملف:"}</span><span className="font-bold text-white">{cloudProfile.name}</span></div>
+              <div className="flex justify-between"><span className="text-gray-400">{"نظام التشغيل:"}</span><span className="font-mono text-[#1890FF]" dir="ltr">{cloudProfile.os} | {cloudProfile.resolution}</span></div>
+              <div className="flex justify-between"><span className="text-gray-400">{"المنطقة الزمنية:"}</span><span className="font-mono text-gray-300" dir="ltr">{cloudProfile.timezone}</span></div>
+              <div className="flex justify-between"><span className="text-gray-400">{"حالة البصمة:"}</span><span className="text-emerald-400 font-bold">{"مفعّلة ومحمية (Canvas + WebGL + WebRTC)"}</span></div>
             </div>
 
             <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed">
-              <strong>?????? ?????:</strong> ??? ?????? ???? ?????? ???????? ??? ????????. ???? <strong>????? ????? Chrome / Edge ?????? ??????</strong> ?????? ????? ??? IP ?????? ??? ????????? ??? ????? ???????? ?????? ??? ???? ????????? (Windows).
+              <strong>{"ملاحظة تقنية:"}</strong> {"أنت تستخدم الآن النسخة السحابية على الإنترنت. لفتح نافذة متصفح Chrome / Edge حقيقية مستقلة وتغيير عنوان الـ IP فعلياً عبر البروكسي، يجب تشغيل البرنامج محلياً على جهاز الكمبيوتر (Windows)."}
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <a href="https://github.com" className="flex-1 grad-blue py-3 rounded-xl font-black text-white text-center text-sm hover:opacity-90">????? ???? ????????? (Windows)</a>
-              <button onClick={() => setCloudProfile(null)} className="px-6 py-3 rounded-xl border border-[#1F2937] font-bold text-sm text-gray-300 hover:text-white">?????</button>
+              <a href="https://github.com" className="flex-1 grad-blue py-3 rounded-xl font-black text-white text-center text-sm hover:opacity-90">{"تحميل نسخة الكمبيوتر (Windows ZIP)"}</a>
+              <button onClick={() => setCloudProfile(null)} className="px-6 py-3 rounded-xl border border-[#1F2937] font-bold text-sm text-gray-300 hover:text-white">{"إغلاق"}</button>
             </div>
           </div>
         </div>
